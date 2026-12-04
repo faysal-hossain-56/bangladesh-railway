@@ -54,14 +54,14 @@
         .hint { font-size: 0.82rem; color: #fbbf24; margin-top: 8px; }
         .error-text { color: #f87171; font-size: 0.88rem; margin-top: 8px; font-weight: 600; }
         .info-note {
-            background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.45);
-            color: #bae6fd;
-            padding: 10px 12px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #a7f3d0;
+            padding: 12px;
             border-radius: 8px;
-            font-size: 0.83rem;
-            margin: 10px 0;
-            line-height: 1.45;
+            font-size: 0.86rem;
+            margin: 10px 0 14px;
+            line-height: 1.5;
         }
         .offday-note {
             margin-top: 8px;
@@ -290,7 +290,7 @@
             </div>
         </div>
         <div id="dateError" class="error-text"></div>
-        <div class="hint">Book Ticket-এ ক্লিক করতে আগে Gmail দিয়ে Login / Registration ও কোড ভেরিফাই করতে হবে।</div>
+        <div class="hint">Book Ticket-এ ক্লিক করতে আগে Gmail দিয়ে Login / Registration করতে হবে।</div>
     </div>
 
     <div class="card">
@@ -302,10 +302,7 @@
 <!-- Login / Registration Modal -->
 <div id="authModal" class="modal-backdrop">
     <div class="modal-box auth-modal-box">
-        <h2 style="color:#38bdf8; margin-bottom:6px;">Supabase Gmail Account</h2>
-        <p style="font-size:0.86rem; color:#94a3b8; margin-bottom:14px;">
-            টিকেট বুক করতে Gmail দিয়ে লগইন করুন অথবা রেজিস্ট্রেশন করে ইমেইলের কোড ভেরিফাই করুন।
-        </p>
+        <h2 style="color:#38bdf8; margin-bottom:14px;">Account Access</h2>
 
         <div class="tab-row">
             <button type="button" id="tabLoginBtn" class="tab-btn active">Login</button>
@@ -340,25 +337,17 @@
                 <div id="regError" class="error-text"></div>
                 <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
                     <button type="button" class="btn-secondary" id="closeAuthRegBtn">Close</button>
-                    <button type="button" class="btn-primary" id="sendCodeBtn">Send Gmail Code</button>
+                    <button type="button" class="btn-primary" id="registerSubmitBtn">Register</button>
                 </div>
             </div>
 
-            <div id="regStepVerify" style="display:none;">
-                <p style="font-size:0.88rem; color:#cbd5e1;">
-                    <strong id="verifyTargetGmail" style="color:#38bdf8;"></strong> ঠিকানায় ভেরিফিকেশন কোড পাঠানো হয়েছে।
-                </p>
+            <div id="regStepConfirmed" style="display:none;">
                 <div class="info-note">
-                    আপনার Gmail ইনবক্স বা Spam ফোল্ডার চেক করে কোডটি নিচে দিন। (Supabase Email Template-এ <code>{{ .Token }}</code> থাকলে কোড আসবে।)
+                    <strong id="confirmTargetGmail" style="color:#ffffff;"></strong> ঠিকানায় একটি কনফার্মেশন মেইল পাঠানো হয়েছে। আপনার Gmail-এ গিয়ে <strong>Confirm</strong> বাটনে ক্লিক করে কনফার্ম করুন, তারপর <strong>Login</strong> থেকে লগইন করুন।
                 </div>
-
-                <label for="verifyCodeInput">Verification Code</label>
-                <input type="text" id="verifyCodeInput" maxlength="8" inputmode="numeric" placeholder="Enter code from Gmail" />
-
-                <div id="verifyError" class="error-text"></div>
-                <div style="display:flex; justify-content:space-between; gap:10px; margin-top:14px;">
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
                     <button type="button" class="btn-secondary" id="backToRegBtn">Back</button>
-                    <button type="button" class="btn-primary" id="verifyCodeBtn">Verify & Complete</button>
+                    <button type="button" class="btn-primary" id="goToLoginAfterRegBtn">Go to Login</button>
                 </div>
             </div>
         </div>
@@ -553,7 +542,6 @@
     let catalogData = {};
     let activeTrain = null;
     let pendingTrainAfterLogin = null;
-    let pendingRegData = null;
     let currentUser = null;
 
     const authStatusText = document.getElementById('authStatusText');
@@ -565,7 +553,7 @@
     const loginPane = document.getElementById('loginPane');
     const registerPane = document.getElementById('registerPane');
     const regStepForm = document.getElementById('regStepForm');
-    const regStepVerify = document.getElementById('regStepVerify');
+    const regStepConfirmed = document.getElementById('regStepConfirmed');
 
     const routeSelect = document.getElementById('routeSelect');
     const dateInput = document.getElementById('dateInput');
@@ -621,7 +609,6 @@
     function openAuthModal(defaultTab = 'login') {
         document.getElementById('loginError').textContent = '';
         document.getElementById('regError').textContent = '';
-        document.getElementById('verifyError').textContent = '';
         switchAuthTab(defaultTab);
         authModal.classList.add('active');
     }
@@ -638,7 +625,7 @@
             loginPane.style.display = 'none';
             registerPane.style.display = 'block';
             regStepForm.style.display = 'block';
-            regStepVerify.style.display = 'none';
+            regStepConfirmed.style.display = 'none';
         } else {
             tabRegisterBtn.classList.remove('active');
             tabLoginBtn.classList.add('active');
@@ -670,7 +657,7 @@
                 password
             });
             if (error) {
-                errEl.textContent = error.message || 'লগইন করা যায়নি।';
+                errEl.textContent = error.message || 'লগইন করা যায়নি। Gmail কনফার্ম করা আছে কি না দেখে নিন।';
                 return;
             }
             currentUser = data.user;
@@ -683,7 +670,7 @@
         }
     }
 
-    async function sendVerificationCode() {
+    async function handleRegister() {
         const errEl = document.getElementById('regError');
         errEl.textContent = '';
         const name = document.getElementById('regName').value.trim();
@@ -703,80 +690,39 @@
             return;
         }
 
-        const btn = document.getElementById('sendCodeBtn');
+        const btn = document.getElementById('registerSubmitBtn');
         btn.disabled = true;
         try {
-            const { error } = await supabase.auth.signInWithOtp({
+            const { error } = await supabase.auth.signUp({
                 email: gmail,
+                password,
                 options: {
-                    shouldCreateUser: true,
-                    data: { full_name: name }
+                    data: { full_name: name },
+                    emailRedirectTo: window.location.href
                 }
             });
             if (error) {
-                errEl.textContent = error.message || 'Gmail-এ কোড পাঠানো যায়নি।';
+                errEl.textContent = error.message || 'রেজিস্ট্রেশন করা যায়নি।';
                 return;
             }
 
-            pendingRegData = { name, gmail, password };
-            document.getElementById('verifyTargetGmail').textContent = gmail;
-            document.getElementById('verifyCodeInput').value = '';
-            document.getElementById('verifyError').textContent = '';
+            document.getElementById('confirmTargetGmail').textContent = gmail;
+            document.getElementById('loginGmail').value = gmail;
             regStepForm.style.display = 'none';
-            regStepVerify.style.display = 'block';
+            regStepConfirmed.style.display = 'block';
         } finally {
             btn.disabled = false;
         }
     }
 
     function backToRegForm() {
-        regStepVerify.style.display = 'none';
+        regStepConfirmed.style.display = 'none';
         regStepForm.style.display = 'block';
     }
 
-    async function verifyCodeAndCreateAccount() {
-        const errEl = document.getElementById('verifyError');
-        errEl.textContent = '';
-        const code = document.getElementById('verifyCodeInput').value.trim();
-
-        if (!pendingRegData || !pendingRegData.gmail) {
-            errEl.textContent = 'আবার Gmail ও তথ্য দিয়ে কোড পাঠান।';
-            return;
-        }
-        if (!code) {
-            errEl.textContent = 'Gmail-এ আসা ভেরিফিকেশন কোডটি দিন।';
-            return;
-        }
-
-        const btn = document.getElementById('verifyCodeBtn');
-        btn.disabled = true;
-        try {
-            const { data, error } = await supabase.auth.verifyOtp({
-                email: pendingRegData.gmail,
-                token: code,
-                type: 'email'
-            });
-            if (error) {
-                errEl.textContent = error.message || 'কোড ভেরিফাই করা যায়নি।';
-                return;
-            }
-
-            await supabase.auth.updateUser({
-                password: pendingRegData.password,
-                data: { full_name: pendingRegData.name }
-            });
-
-            const { data: refreshed } = await supabase.auth.getUser();
-            currentUser = refreshed?.user || data?.user || null;
-            updateAuthUI();
-
-            const trainToOpen = pendingTrainAfterLogin;
-            pendingRegData = null;
-            closeAuthModal();
-            if (trainToOpen) openBookingModal(trainToOpen);
-        } finally {
-            btn.disabled = false;
-        }
+    function goToLoginAfterReg() {
+        switchAuthTab('login');
+        document.getElementById('loginPassword').focus();
     }
 
     async function logoutUser() {
@@ -1376,9 +1322,9 @@
     document.getElementById('closeAuthLoginBtn').addEventListener('click', closeAuthModal);
     document.getElementById('closeAuthRegBtn').addEventListener('click', closeAuthModal);
     document.getElementById('loginSubmitBtn').addEventListener('click', handleLogin);
-    document.getElementById('sendCodeBtn').addEventListener('click', sendVerificationCode);
+    document.getElementById('registerSubmitBtn').addEventListener('click', handleRegister);
     document.getElementById('backToRegBtn').addEventListener('click', backToRegForm);
-    document.getElementById('verifyCodeBtn').addEventListener('click', verifyCodeAndCreateAccount);
+    document.getElementById('goToLoginAfterRegBtn').addEventListener('click', goToLoginAfterReg);
 
     document.getElementById('cancelBookingBtn').addEventListener('click', closeModal);
     proceedPaymentBtn.addEventListener('click', goToPaymentStep);
@@ -1389,9 +1335,6 @@
 
     passengerPhoneInput.addEventListener('input', () => {
         passengerPhoneInput.value = passengerPhoneInput.value.replace(/\D/g, '').slice(0, 11);
-    });
-    document.getElementById('verifyCodeInput').addEventListener('input', (e) => {
-        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8);
     });
 
     classSelect.addEventListener('change', updateSeatCountOptions);
