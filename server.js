@@ -16,7 +16,7 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+const ONE_MINUTE_MS = 60 * 1000;
 
 const ROUTES_DATA = {
     "Dhaka to Cox's Bazar": [
@@ -136,21 +136,16 @@ function seededRandom(seedStr) {
     return ((h >>> 0) % 10000) / 10000;
 }
 
-function getSeatCountsForSixHourBlock(routeName, trainId, fareKeys) {
-    const blockIndex = Math.floor(Date.now() / SIX_HOURS_MS);
-    const nextBlockTime = (blockIndex + 1) * SIX_HOURS_MS;
+function getSeatCountsPerMinute(routeName, trainId, fareKeys) {
+    const minuteIndex = Math.floor(Date.now() / ONE_MINUTE_MS);
     const seatsByClass = {};
 
     fareKeys.forEach((cls, idx) => {
-        const rnd = seededRandom(`${routeName}|${trainId}|${cls}|${blockIndex}|${idx}`);
+        const rnd = seededRandom(`${routeName}|${trainId}|${cls}|${minuteIndex}|${idx}`);
         seatsByClass[cls] = Math.floor(rnd * 7) + 2; // 2 to 8 seats
     });
 
-    return {
-        blockIndex,
-        nextChangeAt: new Date(nextBlockTime).toISOString(),
-        seatsByClass
-    };
+    return seatsByClass;
 }
 
 function getCatalogPayload() {
@@ -158,11 +153,9 @@ function getCatalogPayload() {
     for (const [routeName, trains] of Object.entries(ROUTES_DATA)) {
         catalog[routeName] = trains.map(train => {
             const fareKeys = Object.keys(train.fares);
-            const seatInfo = getSeatCountsForSixHourBlock(routeName, train.id, fareKeys);
             return {
                 ...train,
-                seatsByClass: seatInfo.seatsByClass,
-                nextChangeAt: seatInfo.nextChangeAt
+                seatsByClass: getSeatCountsPerMinute(routeName, train.id, fareKeys)
             };
         });
     }
@@ -208,7 +201,7 @@ app.post('/api/issue-ticket', (req, res) => {
     }
 
     if (!passengerName || !passengerPhone || !paymentMethod || !transactionId) {
-        return res.status(400).json({ ok: false, error: 'All passenger and payment fields are required.' });
+        return res.status(400).json({ ok: false, error: 'সব তথ্য সঠিকভাবে পূরণ করুন।' });
     }
 
     const coaches = ['KA', 'KHA', 'GA', 'GHA'];
@@ -252,7 +245,7 @@ io.on('connection', (socket) => {
 
     const syncInterval = setInterval(() => {
         socket.emit('catalog_update', getCatalogPayload());
-    }, 60000);
+    }, 15000);
 
     socket.on('disconnect', () => {
         clearInterval(syncInterval);

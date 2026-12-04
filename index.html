@@ -25,6 +25,7 @@
             padding: 20px;
             margin-bottom: 20px;
         }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
         .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
         label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; }
         select, input {
@@ -36,7 +37,7 @@
             color: #f8fafc;
             font-size: 0.95rem;
         }
-        .hint { font-size: 0.8rem; color: #fbbf24; margin-top: 6px; }
+        .hint { font-size: 0.82rem; color: #fbbf24; margin-top: 8px; }
         .error-text { color: #f87171; font-size: 0.88rem; margin-top: 8px; font-weight: 600; }
         .train-list { display: grid; gap: 14px; margin-top: 12px; }
         .train-card {
@@ -96,14 +97,22 @@
             overflow-y: auto;
             padding: 22px;
         }
+        .summary-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 14px;
+            margin-top: 12px;
+            font-size: 0.95rem;
+        }
         .pay-box {
             background: #0f172a;
             border: 1px dashed #38bdf8;
             border-radius: 10px;
             padding: 14px;
             margin: 14px 0;
-            font-size: 0.9rem;
-            line-height: 1.5;
+            font-size: 0.92rem;
+            line-height: 1.6;
         }
         .verifying-box {
             text-align: center;
@@ -179,8 +188,8 @@
 <body>
 <div class="container">
     <div class="header">
-        <h1>🚆 Railway Seat Booking & E-Ticket Desk</h1>
-        <p>Available Routes: Dhaka to Cox's Bazar, Dhaka to Chittagong, Dhaka to Sylhet, Dhaka to Parbatipur (plus Cox's Bazar to Dhaka return list)</p>
+        <h1>🚆 Railway Ticket Booking & E-Ticket Desk</h1>
+        <p>Dhaka to Cox's Bazar, Dhaka to Chittagong, Dhaka to Sylhet, Dhaka to Parbatipur</p>
     </div>
 
     <div class="card">
@@ -190,16 +199,16 @@
                 <select id="routeSelect"></select>
             </div>
             <div>
-                <label for="dateInput">Journey Date (10 days ahead up to 5 mins before departure)</label>
+                <label for="dateInput">Journey Date</label>
                 <input type="date" id="dateInput" />
             </div>
             <div>
                 <label>Seat Refresh Window</label>
-                <input type="text" id="refreshInfo" readonly value="Updates every 6 hours (2–8 seats)" />
+                <input type="text" id="refreshInfo" readonly value="Updates every minutes (2–8 seats)" />
             </div>
         </div>
         <div id="dateError" class="error-text"></div>
-        <div class="hint">Seats shown per class stay fixed for 6 hours and refresh automatically every 6 hours.</div>
+        <div class="hint">Seats shown per class refresh every minutes.</div>
     </div>
 
     <div class="card">
@@ -211,11 +220,12 @@
 <!-- Booking & Payment Modal -->
 <div id="bookingModal" class="modal-backdrop">
     <div class="modal-box">
-        <div id="stepForm">
+        <!-- Step 1: Passenger & Seat Info Only -->
+        <div id="stepDetails">
             <h2 id="modalTrainTitle" style="color:#38bdf8; margin-bottom:4px;"></h2>
             <p id="modalRouteInfo" style="font-size:0.88rem; color:#94a3b8; margin-bottom:14px;"></p>
 
-            <div class="grid-3" style="grid-template-columns: 1fr 1fr; margin-bottom:12px;">
+            <div class="grid-2" style="margin-bottom:12px;">
                 <div>
                     <label for="classSelect">Seat Class</label>
                     <select id="classSelect"></select>
@@ -226,20 +236,37 @@
                 </div>
             </div>
 
-            <div class="grid-3" style="grid-template-columns: 1fr 1fr; margin-bottom:12px;">
+            <div class="grid-2" style="margin-bottom:12px;">
                 <div>
-                    <label for="passengerName">Passenger Full Name</label>
-                    <input type="text" id="passengerName" placeholder="Enter full name" />
+                    <label for="passengerName">Passenger Name</label>
+                    <input type="text" id="passengerName" placeholder="Enter passenger name" />
                 </div>
                 <div>
-                    <label for="passengerPhone">Mobile Number</label>
+                    <label for="passengerPhone">Phone Number</label>
                     <input type="text" id="passengerPhone" placeholder="01XXXXXXXXX" />
                 </div>
             </div>
 
-            <div class="grid-3" style="grid-template-columns: 1fr 1fr; margin-bottom:10px;">
+            <div class="summary-box">
+                <strong>Total Amount:</strong> <span id="detailsTotalAmount" style="color:#4ade80; font-weight:700;">0 BDT</span>
+            </div>
+
+            <div id="detailsError" class="error-text"></div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+                <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn-primary" onclick="goToPaymentStep()">Payment</button>
+            </div>
+        </div>
+
+        <!-- Step 2: Payment Method, Number, Bangla Instruction & TrxID -->
+        <div id="stepPayment" style="display:none;">
+            <h2 style="color:#38bdf8; margin-bottom:6px;">Payment</h2>
+            <p id="paymentSubInfo" style="font-size:0.88rem; color:#94a3b8; margin-bottom:14px;"></p>
+
+            <div class="grid-2" style="margin-bottom:12px;">
                 <div>
-                    <label for="paymentMethod">Payment Method (Personal Account)</label>
+                    <label for="paymentMethod">Select Payment Method</label>
                     <select id="paymentMethod">
                         <option value="bKash">bKash</option>
                         <option value="Rocket">Rocket</option>
@@ -247,33 +274,40 @@
                     </select>
                 </div>
                 <div>
-                    <label for="transactionId">Transaction ID (TrxID)</label>
-                    <input type="text" id="transactionId" placeholder="e.g. 9X7K2L8M" />
+                    <label for="paymentAccountNumber">Number</label>
+                    <input type="text" id="paymentAccountNumber" readonly value="01648423921" />
                 </div>
             </div>
 
             <div class="pay-box">
-                <div><strong>Total Payable Amount:</strong> <span id="payableAmount" style="color:#4ade80; font-weight:700;">0 BDT</span></div>
+                <div><strong>মোট টাকা:</strong> <span id="paymentPayableAmount" style="color:#4ade80; font-weight:700;">0 BDT</span></div>
                 <div style="margin-top:6px;">
-                    Send Money to your personal <strong id="methodLabel">bKash</strong> account:
-                    <strong style="color:#38bdf8;">01700-000000</strong> (update with your personal number before publishing), then enter the Transaction ID above.
+                    <strong><span id="banglaMethodName">bKash</span> নম্বর:</strong> <span style="color:#38bdf8; font-weight:700;">01648423921</span>
                 </div>
+                <p id="banglaInstruction" style="margin-top:8px; color:#f8fafc;"></p>
             </div>
 
-            <div id="formError" class="error-text"></div>
+            <div>
+                <label for="transactionId">Transaction ID</label>
+                <input type="text" id="transactionId" placeholder="Transaction ID লিখুন" />
+            </div>
 
-            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
-                <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
-                <button type="button" class="btn-primary" onclick="submitBooking()">Confirm & Verify Payment</button>
+            <div id="paymentError" class="error-text"></div>
+
+            <div style="display:flex; justify-content:space-between; gap:10px; margin-top:16px;">
+                <button type="button" class="btn-secondary" onclick="backToDetailsStep()">Back</button>
+                <button type="button" class="btn-primary" onclick="submitPayment()">Submit</button>
             </div>
         </div>
 
+        <!-- Step 3: 6–10 Seconds Reload / Verification -->
         <div id="stepVerifying" class="verifying-box" style="display:none;">
             <div class="spinner"></div>
-            <h3 style="color:#f8fafc; margin-bottom:6px;">Verifying Transaction & Generating Ticket...</h3>
-            <p id="verifyTimerText" style="color:#94a3b8; font-size:0.9rem;">Please wait 6 seconds while your ticket is prepared.</p>
+            <h3 style="color:#f8fafc; margin-bottom:6px;">টিকিট প্রস্তুত হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...</h3>
+            <p id="verifyTimerText" style="color:#94a3b8; font-size:0.9rem;">Reloading and verifying transaction...</p>
         </div>
 
+        <!-- Step 4: Printable Ticket -->
         <div id="stepTicket" style="display:none;">
             <div id="ticketOutput" class="ticket-paper"></div>
             <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
@@ -285,6 +319,12 @@
 </div>
 
 <script>
+    const PAYMENT_NUMBERS = {
+        bKash: '01648423921',
+        Rocket: '01648423921',
+        Nagad: '01648423921'
+    };
+
     const socket = io();
     let catalogData = {};
     let activeTrain = null;
@@ -296,10 +336,15 @@
     const bookingModal = document.getElementById('bookingModal');
     const classSelect = document.getElementById('classSelect');
     const seatCountSelect = document.getElementById('seatCountSelect');
+    const detailsTotalAmount = document.getElementById('detailsTotalAmount');
+    const detailsError = document.getElementById('detailsError');
+
     const paymentMethod = document.getElementById('paymentMethod');
-    const methodLabel = document.getElementById('methodLabel');
-    const payableAmount = document.getElementById('payableAmount');
-    const formError = document.getElementById('formError');
+    const paymentAccountNumber = document.getElementById('paymentAccountNumber');
+    const paymentPayableAmount = document.getElementById('paymentPayableAmount');
+    const banglaMethodName = document.getElementById('banglaMethodName');
+    const banglaInstruction = document.getElementById('banglaInstruction');
+    const paymentError = document.getElementById('paymentError');
 
     function formatDateLocal(d) {
         const year = d.getFullYear();
@@ -329,7 +374,7 @@
         const maxAllowedDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 10);
 
         if (selected < minAllowedDay || selected > maxAllowedDay) {
-            dateError.textContent = 'Booking is only open from 10 days before journey up to 5 minutes before departure.';
+            dateError.textContent = 'Booking is available from 10 days before journey up to 5 minutes before departure.';
             return false;
         }
 
@@ -346,7 +391,7 @@
                 const cutoffTime = new Date(depDateTime.getTime() - 5 * 60 * 1000);
 
                 if (now >= cutoffTime) {
-                    dateError.textContent = `Booking closed for ${departureStr} (must be at least 5 minutes before departure).`;
+                    dateError.textContent = `Booking closed for ${departureStr} (within 5 minutes of departure).`;
                     return false;
                 }
             }
@@ -389,6 +434,14 @@
         });
     }
 
+    function getTotalAmount() {
+        if (!activeTrain) return 0;
+        const cls = classSelect.value;
+        const count = Number(seatCountSelect.value || 1);
+        const unitFare = activeTrain.fares[cls] || 0;
+        return unitFare * count;
+    }
+
     function updateSeatCountOptions() {
         if (!activeTrain) return;
         const cls = classSelect.value;
@@ -400,23 +453,35 @@
             opt.textContent = `${i} Seat${i > 1 ? 's' : ''}`;
             seatCountSelect.appendChild(opt);
         }
-        updateTotalPayable();
+        updateTotalDisplay();
     }
 
-    function updateTotalPayable() {
-        if (!activeTrain) return;
-        const cls = classSelect.value;
-        const count = Number(seatCountSelect.value || 1);
-        const unitFare = activeTrain.fares[cls] || 0;
-        payableAmount.textContent = `${(unitFare * count).toLocaleString()} BDT`;
+    function updateTotalDisplay() {
+        const total = getTotalAmount();
+        detailsTotalAmount.textContent = `${total.toLocaleString()} BDT`;
+        paymentPayableAmount.textContent = `${total.toLocaleString()} BDT`;
+        updatePaymentInstructions();
+    }
+
+    function updatePaymentInstructions() {
+        const method = paymentMethod.value;
+        const num = PAYMENT_NUMBERS[method] || '01648423921';
+        const total = getTotalAmount();
+        paymentAccountNumber.value = num;
+        banglaMethodName.textContent = method;
+        banglaInstruction.textContent = `এই নম্বরে (${num}) ${total.toLocaleString()} টাকা সেন্ড করে Transaction ID তা এখানে বসান।`;
     }
 
     function openBookingModal(train) {
         if (!validateJourneyWindow(train.departure)) return;
 
         activeTrain = train;
-        formError.textContent = '';
-        document.getElementById('stepForm').style.display = 'block';
+        detailsError.textContent = '';
+        paymentError.textContent = '';
+        document.getElementById('transactionId').value = '';
+
+        document.getElementById('stepDetails').style.display = 'block';
+        document.getElementById('stepPayment').style.display = 'none';
         document.getElementById('stepVerifying').style.display = 'none';
         document.getElementById('stepTicket').style.display = 'none';
 
@@ -435,29 +500,51 @@
         bookingModal.classList.add('active');
     }
 
+    function goToPaymentStep() {
+        detailsError.textContent = '';
+        const passengerName = document.getElementById('passengerName').value.trim();
+        const passengerPhone = document.getElementById('passengerPhone').value.trim();
+
+        if (!passengerName || !passengerPhone) {
+            detailsError.textContent = 'Passenger Name এবং Phone Number দিন।';
+            return;
+        }
+
+        updateTotalDisplay();
+        document.getElementById('paymentSubInfo').textContent = `${activeTrain.name} • ${classSelect.value} • ${seatCountSelect.value} Seat(s)`;
+        document.getElementById('stepDetails').style.display = 'none';
+        document.getElementById('stepPayment').style.display = 'block';
+    }
+
+    function backToDetailsStep() {
+        paymentError.textContent = '';
+        document.getElementById('stepPayment').style.display = 'none';
+        document.getElementById('stepDetails').style.display = 'block';
+    }
+
     function closeModal() {
         bookingModal.classList.remove('active', 'print-target');
         activeTrain = null;
     }
 
-    async function submitBooking() {
-        formError.textContent = '';
-        const passengerName = document.getElementById('passengerName').value.trim();
-        const passengerPhone = document.getElementById('passengerPhone').value.trim();
+    async function submitPayment() {
+        paymentError.textContent = '';
         const trxId = document.getElementById('transactionId').value.trim();
         const method = paymentMethod.value;
+        const passengerName = document.getElementById('passengerName').value.trim();
+        const passengerPhone = document.getElementById('passengerPhone').value.trim();
 
-        if (!passengerName || !passengerPhone || !trxId) {
-            formError.textContent = 'Please enter Passenger Name, Mobile Number, and Transaction ID.';
+        if (!trxId) {
+            paymentError.textContent = 'Transaction ID বসান।';
             return;
         }
 
-        document.getElementById('stepForm').style.display = 'none';
+        document.getElementById('stepPayment').style.display = 'none';
         document.getElementById('stepVerifying').style.display = 'block';
 
-        const delayMs = Math.floor(Math.random() * 3001) + 5000; // 5 to 8 seconds
+        const delayMs = Math.floor(Math.random() * 4001) + 6000; // 6 to 10 seconds
         const seconds = Math.round(delayMs / 1000);
-        document.getElementById('verifyTimerText').textContent = `Processing payment confirmation (${seconds}s)... Please do not close this window.`;
+        document.getElementById('verifyTimerText').textContent = `পেমেন্ট যাচাই ও টিকিট তৈরি হচ্ছে (${seconds} সেকেন্ড)...`;
 
         await new Promise(resolve => setTimeout(resolve, delayMs));
 
@@ -481,8 +568,8 @@
         document.getElementById('stepVerifying').style.display = 'none';
 
         if (!data.ok) {
-            document.getElementById('stepForm').style.display = 'block';
-            formError.textContent = data.error || 'Could not issue ticket.';
+            document.getElementById('stepPayment').style.display = 'block';
+            paymentError.textContent = data.error || 'টিকিট তৈরি করা যায়নি।';
             return;
         }
 
@@ -497,19 +584,19 @@
             </div>
             <div class="ticket-grid">
                 <div class="ticket-cell"><span>Passenger Name</span><strong>${t.passengerName}</strong></div>
-                <div class="ticket-cell"><span>Mobile Number</span><strong>${t.passengerPhone}</strong></div>
+                <div class="ticket-cell"><span>Phone Number</span><strong>${t.passengerPhone}</strong></div>
                 <div class="ticket-cell"><span>Route</span><strong>${t.route}</strong></div>
                 <div class="ticket-cell"><span>Train</span><strong>${t.trainName}</strong></div>
                 <div class="ticket-cell"><span>Journey Date</span><strong>${t.journeyDate}</strong></div>
                 <div class="ticket-cell"><span>Departure / Arrival</span><strong>${t.departure} → ${t.arrival}</strong></div>
                 <div class="ticket-cell"><span>Class & Seats</span><strong>${t.seatClass} (${t.assignedSeats.join(', ')})</strong></div>
                 <div class="ticket-cell"><span>Total Fare</span><strong>${t.totalFare.toLocaleString()} BDT (${t.seatCount} × ${t.unitFare})</strong></div>
-                <div class="ticket-cell"><span>Payment Method</span><strong>${t.paymentMethod}</strong></div>
+                <div class="ticket-cell"><span>Payment Method</span><strong>${t.paymentMethod} (${PAYMENT_NUMBERS[t.paymentMethod] || '01648423921'})</strong></div>
                 <div class="ticket-cell"><span>Transaction ID</span><strong>${t.transactionId}</strong></div>
             </div>
             <div class="ticket-foot">
                 <span>Issued: ${t.issuedAt}</span>
-                <span>Carry valid photo ID during journey</span>
+                <span>Print copy for journey</span>
             </div>
         `;
 
@@ -523,10 +610,8 @@
     }
 
     classSelect.addEventListener('change', updateSeatCountOptions);
-    seatCountSelect.addEventListener('change', updateTotalPayable);
-    paymentMethod.addEventListener('change', () => {
-        methodLabel.textContent = paymentMethod.value;
-    });
+    seatCountSelect.addEventListener('change', updateTotalDisplay);
+    paymentMethod.addEventListener('change', updatePaymentInstructions);
     routeSelect.addEventListener('change', () => {
         dateError.textContent = '';
         renderTrains();
