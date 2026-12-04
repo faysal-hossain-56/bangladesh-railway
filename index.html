@@ -53,6 +53,7 @@
         input:last-child, select:last-child { margin-bottom: 0; }
         .hint { font-size: 0.82rem; color: #fbbf24; margin-top: 8px; }
         .error-text { color: #f87171; font-size: 0.88rem; margin-top: 8px; font-weight: 600; }
+        .success-text { color: #4ade80; font-size: 0.88rem; margin-top: 8px; font-weight: 600; }
         .info-note {
             background: rgba(16, 185, 129, 0.12);
             border: 1px solid rgba(16, 185, 129, 0.45);
@@ -62,6 +63,14 @@
             font-size: 0.86rem;
             margin: 10px 0 14px;
             line-height: 1.5;
+        }
+        .link-btn {
+            background: none;
+            color: #38bdf8;
+            padding: 4px 0;
+            font-size: 0.84rem;
+            text-decoration: underline;
+            font-weight: 500;
         }
         .offday-note {
             margin-top: 8px;
@@ -316,7 +325,13 @@
             <label for="loginPassword">Password</label>
             <input type="password" id="loginPassword" placeholder="Enter password" />
 
+            <div style="margin-top:4px;">
+                <button type="button" class="link-btn" id="sendMagicLinkBtn">পাসওয়ার্ড ছাড়া Gmail লিংক পাঠান</button>
+            </div>
+
             <div id="loginError" class="error-text"></div>
+            <div id="loginSuccess" class="success-text"></div>
+
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
                 <button type="button" class="btn-secondary" id="closeAuthLoginBtn">Close</button>
                 <button type="button" class="btn-primary" id="loginSubmitBtn">Login</button>
@@ -608,6 +623,7 @@
 
     function openAuthModal(defaultTab = 'login') {
         document.getElementById('loginError').textContent = '';
+        document.getElementById('loginSuccess').textContent = '';
         document.getElementById('regError').textContent = '';
         switchAuthTab(defaultTab);
         authModal.classList.add('active');
@@ -636,7 +652,10 @@
 
     async function handleLogin() {
         const errEl = document.getElementById('loginError');
+        const okEl = document.getElementById('loginSuccess');
         errEl.textContent = '';
+        okEl.textContent = '';
+
         const gmail = document.getElementById('loginGmail').value.trim().toLowerCase();
         const password = document.getElementById('loginPassword').value;
 
@@ -657,7 +676,8 @@
                 password
             });
             if (error) {
-                errEl.textContent = error.message || 'লগইন করা যায়নি। Gmail কনফার্ম করা আছে কি না দেখে নিন।';
+                console.error('Supabase login error:', error);
+                errEl.textContent = error.message || 'লগইন করা যায়নি।';
                 return;
             }
             currentUser = data.user;
@@ -665,6 +685,39 @@
             const trainToOpen = pendingTrainAfterLogin;
             closeAuthModal();
             if (trainToOpen) openBookingModal(trainToOpen);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function sendLoginMagicLink() {
+        const errEl = document.getElementById('loginError');
+        const okEl = document.getElementById('loginSuccess');
+        errEl.textContent = '';
+        okEl.textContent = '';
+
+        const gmail = document.getElementById('loginGmail').value.trim().toLowerCase();
+        if (!isValidGmail(gmail)) {
+            errEl.textContent = 'আগে সঠিক @gmail.com ঠিকানা লিখুন।';
+            return;
+        }
+
+        const btn = document.getElementById('sendMagicLinkBtn');
+        btn.disabled = true;
+        try {
+            const { error } = await supabase.auth.signInWithOtp({
+                email: gmail,
+                options: {
+                    shouldCreateUser: false,
+                    emailRedirectTo: window.location.href
+                }
+            });
+            if (error) {
+                console.error('Magic link error:', error);
+                errEl.textContent = error.message || 'লিংক পাঠানো যায়নি।';
+                return;
+            }
+            okEl.textContent = `${gmail} ঠিকানায় লগইন লিংক পাঠানো হয়েছে। মেইলের লিংকে ক্লিক করুন।`;
         } finally {
             btn.disabled = false;
         }
@@ -702,6 +755,7 @@
                 }
             });
             if (error) {
+                console.error('Supabase signup error:', error);
                 errEl.textContent = error.message || 'রেজিস্ট্রেশন করা যায়নি।';
                 return;
             }
@@ -1322,6 +1376,7 @@
     document.getElementById('closeAuthLoginBtn').addEventListener('click', closeAuthModal);
     document.getElementById('closeAuthRegBtn').addEventListener('click', closeAuthModal);
     document.getElementById('loginSubmitBtn').addEventListener('click', handleLogin);
+    document.getElementById('sendMagicLinkBtn').addEventListener('click', sendLoginMagicLink);
     document.getElementById('registerSubmitBtn').addEventListener('click', handleRegister);
     document.getElementById('backToRegBtn').addEventListener('click', backToRegForm);
     document.getElementById('goToLoginAfterRegBtn').addEventListener('click', goToLoginAfterReg);
