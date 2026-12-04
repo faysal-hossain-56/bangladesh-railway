@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Railway Ticket Booking & E-Ticket Desk</title>
     <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background: #0f172a; color: #e2e8f0; padding: 20px; }
@@ -26,7 +27,6 @@
             margin-bottom: 20px;
         }
         .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
         label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; }
         select, input {
             width: 100%;
@@ -92,8 +92,8 @@
             border: 1px solid #475569;
             border-radius: 14px;
             width: 100%;
-            max-width: 560px;
-            max-height: 90vh;
+            max-width: 680px;
+            max-height: 92vh;
             overflow-y: auto;
             padding: 22px;
         }
@@ -116,7 +116,7 @@
         }
         .verifying-box {
             text-align: center;
-            padding: 28px 14px;
+            padding: 32px 16px;
         }
         .spinner {
             width: 44px;
@@ -129,50 +129,92 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* Official-style Printable Ticket */
+        /* 2nd SS Inspired Green-Bordered Railway E-Ticket */
         .ticket-paper {
             background: #ffffff;
-            color: #0f172a;
-            border-radius: 12px;
-            padding: 24px;
-            border: 2px solid #0f766e;
+            color: #111827;
+            border: 3px solid #16a34a;
+            padding: 18px 20px;
+            font-size: 0.82rem;
         }
-        .ticket-top {
+        .ticket-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            border-bottom: 2px dashed #94a3b8;
-            padding-bottom: 14px;
-            margin-bottom: 16px;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
         }
-        .ticket-org { font-size: 1.15rem; font-weight: 800; color: #0f766e; }
-        .ticket-status {
-            background: #dcfce7;
+        .ticket-brand-center {
+            text-align: center;
+            flex: 1;
+        }
+        .ticket-brand-center h3 {
+            color: #15803d;
+            font-size: 1.05rem;
+            letter-spacing: 0.5px;
+        }
+        .ticket-brand-center .bn-sub {
             color: #166534;
-            padding: 4px 10px;
-            border-radius: 6px;
-            font-size: 0.78rem;
+            font-size: 0.9rem;
             font-weight: 700;
         }
-        .ticket-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-            font-size: 0.9rem;
-            margin-bottom: 16px;
+        .qr-box {
+            border: 1px solid #cbd5e1;
+            padding: 4px;
+            background: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
-        .ticket-cell span { display: block; font-size: 0.75rem; color: #64748b; text-transform: uppercase; }
-        .ticket-cell strong { color: #0f172a; font-size: 0.95rem; }
-        .ticket-foot {
-            border-top: 1px solid #cbd5e1;
-            padding-top: 12px;
+        .ticket-greeting {
+            margin-bottom: 10px;
+            line-height: 1.45;
+            color: #1f2937;
+        }
+        .section-bar {
+            background: #16a34a;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 5px 10px;
+            font-size: 0.84rem;
+            margin-top: 10px;
+        }
+        .ticket-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .ticket-table td {
+            border: 1px solid #d1d5db;
+            padding: 5px 8px;
+            vertical-align: middle;
+        }
+        .ticket-table td.label-col {
+            width: 48%;
+            color: #374151;
+            font-weight: 500;
+        }
+        .ticket-table td.val-col {
+            width: 52%;
+            color: #111827;
+            font-weight: 700;
+        }
+        .ticket-notes {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            font-size: 0.74rem;
+            color: #374151;
+            line-height: 1.4;
+        }
+        .ticket-notes ul { padding-left: 16px; }
+        .ticket-wish {
+            margin-top: 10px;
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            font-size: 0.82rem;
-            color: #475569;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #15803d;
         }
 
         @media print {
@@ -181,7 +223,7 @@
             .card, .header, .no-print { display: none !important; }
             .modal-backdrop.print-target { display: block !important; }
             .modal-box { max-width: 100%; max-height: none; border: none; padding: 0; background: #ffffff; }
-            .ticket-paper { border: 2px solid #000000; }
+            .ticket-paper { border: 2px solid #16a34a; }
         }
     </style>
 </head>
@@ -193,7 +235,7 @@
     </div>
 
     <div class="card">
-        <div class="grid-3">
+        <div class="grid-2">
             <div>
                 <label for="routeSelect">Select Route</label>
                 <select id="routeSelect"></select>
@@ -201,10 +243,6 @@
             <div>
                 <label for="dateInput">Journey Date</label>
                 <input type="date" id="dateInput" />
-            </div>
-            <div>
-                <label>Seat Refresh Window</label>
-                <input type="text" id="refreshInfo" readonly value="Updates every minutes (2–8 seats)" />
             </div>
         </div>
         <div id="dateError" class="error-text"></div>
@@ -289,7 +327,7 @@
 
             <div>
                 <label for="transactionId">Transaction ID</label>
-                <input type="text" id="transactionId" placeholder="Transaction ID লিখুন" />
+                <input type="text" id="transactionId" placeholder="Transaction ID Ta ekhane boshan" />
             </div>
 
             <div id="paymentError" class="error-text"></div>
@@ -300,11 +338,11 @@
             </div>
         </div>
 
-        <!-- Step 3: 6–10 Seconds Reload / Verification -->
+        <!-- Step 3: 6–10 Seconds Verification -->
         <div id="stepVerifying" class="verifying-box" style="display:none;">
             <div class="spinner"></div>
-            <h3 style="color:#f8fafc; margin-bottom:6px;">টিকিট প্রস্তুত হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...</h3>
-            <p id="verifyTimerText" style="color:#94a3b8; font-size:0.9rem;">Reloading and verifying transaction...</p>
+            <h3 style="color:#f8fafc; margin-bottom:6px;">অনুগ্রহ করে অপেক্ষা করুন</h3>
+            <p style="color:#cbd5e1; font-size:0.95rem;">আপনার পেমেন্ট যাচাই করা হচ্ছে</p>
         </div>
 
         <!-- Step 4: Printable Ticket -->
@@ -402,7 +440,8 @@
 
     function renderTrains() {
         const selectedRoute = routeSelect.value;
-        const trains = catalogData[selectedRoute] || [];
+        const routeObj = catalogData[selectedRoute] || {};
+        const trains = routeObj.trains || [];
         trainList.innerHTML = '';
 
         if (trains.length === 0) {
@@ -418,18 +457,26 @@
 
             const card = document.createElement('div');
             card.className = 'train-card';
-            card.innerHTML = `
-                <div>
-                    <div class="train-title">${train.name}</div>
-                    <div class="train-meta">
-                        Departure: <strong>${train.departure}</strong> | Arrival: <strong>${train.arrival}</strong> | Off Day: <strong>${train.offDay}</strong>
-                    </div>
-                    <div class="fare-badges">${badgesHtml}</div>
+
+            const infoDiv = document.createElement('div');
+            infoDiv.innerHTML = `
+                <div class="train-title">${train.name}</div>
+                <div class="train-meta">
+                    Departure: <strong>${train.departure}</strong> | Arrival: <strong>${train.arrival}</strong> | Off Day: <strong>${train.offDay}</strong>
                 </div>
-                <div>
-                    <button class="btn-primary" onclick='openBookingModal(${JSON.stringify(train)})'>Book Ticket</button>
-                </div>
+                <div class="fare-badges">${badgesHtml}</div>
             `;
+
+            const btnWrap = document.createElement('div');
+            const bookBtn = document.createElement('button');
+            bookBtn.type = 'button';
+            bookBtn.className = 'btn-primary';
+            bookBtn.textContent = 'Book Ticket';
+            bookBtn.addEventListener('click', () => openBookingModal(train));
+
+            btnWrap.appendChild(bookBtn);
+            card.appendChild(infoDiv);
+            card.appendChild(btnWrap);
             trainList.appendChild(card);
         });
     }
@@ -469,7 +516,7 @@
         const total = getTotalAmount();
         paymentAccountNumber.value = num;
         banglaMethodName.textContent = method;
-        banglaInstruction.textContent = `এই নম্বরে (${num}) ${total.toLocaleString()} টাকা সেন্ড করে Transaction ID তা এখানে বসান।`;
+        banglaInstruction.textContent = `এই নম্বরে (${num}) ${total.toLocaleString()} টাকা সেন্ড করে Transaction ID Ta ekhane boshan।`;
     }
 
     function openBookingModal(train) {
@@ -527,6 +574,14 @@
         activeTrain = null;
     }
 
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
     async function submitPayment() {
         paymentError.textContent = '';
         const trxId = document.getElementById('transactionId').value.trim();
@@ -535,7 +590,7 @@
         const passengerPhone = document.getElementById('passengerPhone').value.trim();
 
         if (!trxId) {
-            paymentError.textContent = 'Transaction ID বসান।';
+            paymentError.textContent = 'Transaction ID Ta ekhane boshan।';
             return;
         }
 
@@ -543,9 +598,6 @@
         document.getElementById('stepVerifying').style.display = 'block';
 
         const delayMs = Math.floor(Math.random() * 4001) + 6000; // 6 to 10 seconds
-        const seconds = Math.round(delayMs / 1000);
-        document.getElementById('verifyTimerText').textContent = `পেমেন্ট যাচাই ও টিকিট তৈরি হচ্ছে (${seconds} সেকেন্ড)...`;
-
         await new Promise(resolve => setTimeout(resolve, delayMs));
 
         const res = await fetch('/api/issue-ticket', {
@@ -575,30 +627,79 @@
 
         const t = data.ticket;
         document.getElementById('ticketOutput').innerHTML = `
-            <div class="ticket-top">
-                <div>
-                    <div class="ticket-org">RAILWAY PASSENGER E-TICKET</div>
-                    <div style="font-size:0.8rem; color:#475569;">Ticket No: <strong>${t.ticketCode}</strong> | PNR: <strong>${t.pnrCode}</strong></div>
+            <div class="ticket-header">
+                <div style="width:36px; height:36px; border-radius:50%; background:#15803d; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800;">BR</div>
+                <div class="ticket-brand-center">
+                    <h3>BANGLADESH RAILWAY</h3>
+                    <div class="bn-sub">বাংলাদেশ রেলওয়ে</div>
                 </div>
-                <span class="ticket-status">${t.status}</span>
+                <div class="qr-box" id="ticketQrCode"></div>
             </div>
-            <div class="ticket-grid">
-                <div class="ticket-cell"><span>Passenger Name</span><strong>${t.passengerName}</strong></div>
-                <div class="ticket-cell"><span>Phone Number</span><strong>${t.passengerPhone}</strong></div>
-                <div class="ticket-cell"><span>Route</span><strong>${t.route}</strong></div>
-                <div class="ticket-cell"><span>Train</span><strong>${t.trainName}</strong></div>
-                <div class="ticket-cell"><span>Journey Date</span><strong>${t.journeyDate}</strong></div>
-                <div class="ticket-cell"><span>Departure / Arrival</span><strong>${t.departure} → ${t.arrival}</strong></div>
-                <div class="ticket-cell"><span>Class & Seats</span><strong>${t.seatClass} (${t.assignedSeats.join(', ')})</strong></div>
-                <div class="ticket-cell"><span>Total Fare</span><strong>${t.totalFare.toLocaleString()} BDT (${t.seatCount} × ${t.unitFare})</strong></div>
-                <div class="ticket-cell"><span>Payment Method</span><strong>${t.paymentMethod} (${PAYMENT_NUMBERS[t.paymentMethod] || '01648423921'})</strong></div>
-                <div class="ticket-cell"><span>Transaction ID</span><strong>${t.transactionId}</strong></div>
+
+            <div class="ticket-greeting">
+                <div>Dear <strong>${escapeHtml(t.passengerName)}</strong>,</div>
+                <div>Your request to book e-ticket for your journey in Bangladesh Railway was successful. You can travel on the train mentioned in the ticket subject to showing your NID or Photo ID card.</div>
             </div>
-            <div class="ticket-foot">
-                <span>Issued: ${t.issuedAt}</span>
-                <span>Print copy for journey</span>
+
+            <div class="section-bar">Journey Information (যাত্রার তথ্য)</div>
+            <table class="ticket-table">
+                <tr><td class="label-col">Issue Date & Time (প্রদানের তারিখ ও সময়)</td><td class="val-col">${escapeHtml(t.issueDateTime)}</td></tr>
+                <tr><td class="label-col">Journey Date & Time (যাত্রার তারিখ ও সময়)</td><td class="val-col">${escapeHtml(t.journeyDateTime)}</td></tr>
+                <tr><td class="label-col">Train Name & Number (ট্রেন নম্বর ও নাম)</td><td class="val-col">${escapeHtml(t.trainName)}</td></tr>
+                <tr><td class="label-col">From Station (প্রারম্ভিক স্টেশন)</td><td class="val-col">${escapeHtml(t.fromStation)}</td></tr>
+                <tr><td class="label-col">To Station (গন্তব্য স্টেশন)</td><td class="val-col">${escapeHtml(t.toStation)}</td></tr>
+                <tr><td class="label-col">Class Name (শ্রেণির নাম)</td><td class="val-col">${escapeHtml(t.className)}</td></tr>
+                <tr><td class="label-col">Coach Name / Seat(s) (কোচের নাম / আসন)</td><td class="val-col">${escapeHtml(t.coachAndSeats)}</td></tr>
+                <tr><td class="label-col">No. of Seats (আসন সংখ্যা)</td><td class="val-col">${t.noOfSeats}</td></tr>
+                <tr><td class="label-col">No. of Adult Passenger(s) (প্রাপ্তবয়স্ক যাত্রীর সংখ্যা)</td><td class="val-col">${t.noOfAdult}</td></tr>
+                <tr><td class="label-col">No. of Child Passenger(s) (শিশু যাত্রীর সংখ্যা)</td><td class="val-col">${t.noOfChild}</td></tr>
+                <tr><td class="label-col">Fare (ভাড়া)</td><td class="val-col">BDT ${t.fare}.00</td></tr>
+                <tr><td class="label-col">VAT (ভ্যাট)</td><td class="val-col">BDT ${t.vat}.00</td></tr>
+                <tr><td class="label-col">Service Charge (সেবা খরচ)</td><td class="val-col">BDT ${t.serviceCharge}.00</td></tr>
+                <tr><td class="label-col">Total Fare (মোট ভাড়া)</td><td class="val-col">BDT ${t.totalFare}.00</td></tr>
+            </table>
+
+            <div class="section-bar">Passenger Information (যাত্রীর তথ্য)</div>
+            <table class="ticket-table">
+                <tr><td class="label-col">Passenger Name (যাত্রীর নাম)</td><td class="val-col">${escapeHtml(t.passengerName)}</td></tr>
+                <tr><td class="label-col">Identification Number (পরিচয়পত্র নম্বর)</td><td class="val-col">${escapeHtml(t.identificationNumber)}</td></tr>
+                <tr><td class="label-col">Mobile Number (মোবাইল নম্বর)</td><td class="val-col">${escapeHtml(t.mobileNumber)}</td></tr>
+                <tr><td class="label-col">PNR Number (পিএনআর নম্বর)</td><td class="val-col">${escapeHtml(t.pnrNumber)}</td></tr>
+            </table>
+
+            <div class="ticket-notes">
+                <div>
+                    <strong>Please Note:-</strong>
+                    <ul>
+                        <li>Carrying NID or Photo ID while travelling is mandatory for each passenger.</li>
+                        <li>You can carry either soft copy or printed copy of your e-ticket while travelling.</li>
+                    </ul>
+                </div>
+                <div>
+                    <strong>খেয়াল করুন:-</strong>
+                    <ul>
+                        <li>ভ্রমণের সময় প্রত্যেক যাত্রীর এনআইডি/ছবি সম্বলিত পরিচয়পত্র সাথে রাখা বাধ্যতামূলক।</li>
+                        <li>ট্রেন ভ্রমণে আপনার ই-টিকেটের প্রিন্টেড কপি অথবা অনলাইন কপি সাথে রাখুন।</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="ticket-wish">
+                <span>Wishing you a pleasant and safe journey - Bangladesh Railway</span>
+                <span>আপনার ভ্রমণ সুখকর ও নিরাপদ হোক, এই কামনায় - বাংলাদেশ রেলওয়ে</span>
             </div>
         `;
+
+        const qrContainer = document.getElementById('ticketQrCode');
+        qrContainer.innerHTML = '';
+        if (window.QRCode) {
+            new QRCode(qrContainer, {
+                text: t.qrText,
+                width: 84,
+                height: 84,
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
 
         document.getElementById('stepTicket').style.display = 'block';
     }
