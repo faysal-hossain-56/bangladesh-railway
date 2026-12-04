@@ -74,6 +74,7 @@
         }
         .btn-primary { background: #10b981; color: #06281e; }
         .btn-primary:hover { background: #34d399; }
+        .btn-primary:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
         .btn-secondary { background: #334155; color: #f8fafc; }
         .btn-print { background: #0284c7; color: #ffffff; }
         .modal-backdrop {
@@ -129,7 +130,6 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* 2nd SS Inspired Green-Bordered Railway E-Ticket */
         .ticket-paper {
             background: #ffffff;
             color: #111827;
@@ -293,7 +293,7 @@
 
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
-                <button type="button" class="btn-primary" onclick="goToPaymentStep()">Payment</button>
+                <button type="button" id="proceedPaymentBtn" class="btn-primary" onclick="goToPaymentStep()">Payment</button>
             </div>
         </div>
 
@@ -327,7 +327,7 @@
 
             <div>
                 <label for="transactionId">Transaction ID</label>
-                <input type="text" id="transactionId" placeholder="Transaction ID Ta ekhane boshan" />
+                <input type="text" id="transactionId" placeholder="Transaction ID তা এখানে বসান" />
             </div>
 
             <div id="paymentError" class="error-text"></div>
@@ -376,6 +376,7 @@
     const seatCountSelect = document.getElementById('seatCountSelect');
     const detailsTotalAmount = document.getElementById('detailsTotalAmount');
     const detailsError = document.getElementById('detailsError');
+    const proceedPaymentBtn = document.getElementById('proceedPaymentBtn');
 
     const paymentMethod = document.getElementById('paymentMethod');
     const paymentAccountNumber = document.getElementById('paymentAccountNumber');
@@ -484,7 +485,7 @@
     function getTotalAmount() {
         if (!activeTrain) return 0;
         const cls = classSelect.value;
-        const count = Number(seatCountSelect.value || 1);
+        const count = Number(seatCountSelect.value || 0);
         const unitFare = activeTrain.fares[cls] || 0;
         return unitFare * count;
     }
@@ -492,13 +493,28 @@
     function updateSeatCountOptions() {
         if (!activeTrain) return;
         const cls = classSelect.value;
-        const maxSeats = Math.min(8, Math.max(1, activeTrain.seatsByClass[cls] || 2));
+        const availSeats = Number(activeTrain.seatsByClass[cls] || 0);
+
         seatCountSelect.innerHTML = '';
-        for (let i = 1; i <= maxSeats; i++) {
+        if (availSeats <= 0) {
             const opt = document.createElement('option');
-            opt.value = i;
-            opt.textContent = `${i} Seat${i > 1 ? 's' : ''}`;
+            opt.value = '0';
+            opt.textContent = '0 Seat (Sold Out)';
             seatCountSelect.appendChild(opt);
+            seatCountSelect.disabled = true;
+            proceedPaymentBtn.disabled = true;
+            detailsError.textContent = 'এই শ্রেণিতে কোনো সিট খালি নেই (0 seats)। অন্য শ্রেণি বেছে নিন।';
+        } else {
+            seatCountSelect.disabled = false;
+            proceedPaymentBtn.disabled = false;
+            detailsError.textContent = '';
+            const maxSeats = Math.min(8, availSeats);
+            for (let i = 1; i <= maxSeats; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = `${i} Seat${i > 1 ? 's' : ''}`;
+                seatCountSelect.appendChild(opt);
+            }
         }
         updateTotalDisplay();
     }
@@ -516,7 +532,7 @@
         const total = getTotalAmount();
         paymentAccountNumber.value = num;
         banglaMethodName.textContent = method;
-        banglaInstruction.textContent = `এই নম্বরে (${num}) ${total.toLocaleString()} টাকা সেন্ড করে Transaction ID Ta ekhane boshan।`;
+        banglaInstruction.textContent = `এই নম্বরে (${num}) ${total.toLocaleString()} টাকা সেন্ড করে Transaction ID তা এখানে বসান।`;
     }
 
     function openBookingModal(train) {
@@ -537,9 +553,10 @@
 
         classSelect.innerHTML = '';
         Object.entries(train.fares).forEach(([cls, fare]) => {
+            const avail = train.seatsByClass[cls] ?? 0;
             const opt = document.createElement('option');
             opt.value = cls;
-            opt.textContent = `${cls} (${fare} BDT — ${train.seatsByClass[cls]} left)`;
+            opt.textContent = `${cls} (${fare} BDT — ${avail} left)`;
             classSelect.appendChild(opt);
         });
 
@@ -551,6 +568,12 @@
         detailsError.textContent = '';
         const passengerName = document.getElementById('passengerName').value.trim();
         const passengerPhone = document.getElementById('passengerPhone').value.trim();
+        const count = Number(seatCountSelect.value || 0);
+
+        if (count <= 0) {
+            detailsError.textContent = 'এই শ্রেণিতে কোনো সিট নেই। অন্য শ্রেণি সিলেক্ট করুন।';
+            return;
+        }
 
         if (!passengerName || !passengerPhone) {
             detailsError.textContent = 'Passenger Name এবং Phone Number দিন।';
@@ -590,7 +613,7 @@
         const passengerPhone = document.getElementById('passengerPhone').value.trim();
 
         if (!trxId) {
-            paymentError.textContent = 'Transaction ID Ta ekhane boshan।';
+            paymentError.textContent = 'Transaction ID তা এখানে বসান।';
             return;
         }
 
@@ -649,7 +672,8 @@
                 <tr><td class="label-col">From Station (প্রারম্ভিক স্টেশন)</td><td class="val-col">${escapeHtml(t.fromStation)}</td></tr>
                 <tr><td class="label-col">To Station (গন্তব্য স্টেশন)</td><td class="val-col">${escapeHtml(t.toStation)}</td></tr>
                 <tr><td class="label-col">Class Name (শ্রেণির নাম)</td><td class="val-col">${escapeHtml(t.className)}</td></tr>
-                <tr><td class="label-col">Coach Name / Seat(s) (কোচের নাম / আসন)</td><td class="val-col">${escapeHtml(t.coachAndSeats)}</td></tr>
+                <tr><td class="label-col">Coach Name (কোচের নাম)</td><td class="val-col">${escapeHtml(t.coachName)}</td></tr>
+                <tr><td class="label-col">Seats (আসন)</td><td class="val-col">${escapeHtml(t.seatsList)}</td></tr>
                 <tr><td class="label-col">No. of Seats (আসন সংখ্যা)</td><td class="val-col">${t.noOfSeats}</td></tr>
                 <tr><td class="label-col">No. of Adult Passenger(s) (প্রাপ্তবয়স্ক যাত্রীর সংখ্যা)</td><td class="val-col">${t.noOfAdult}</td></tr>
                 <tr><td class="label-col">No. of Child Passenger(s) (শিশু যাত্রীর সংখ্যা)</td><td class="val-col">${t.noOfChild}</td></tr>

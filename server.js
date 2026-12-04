@@ -17,7 +17,7 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-const ONE_MINUTE_MS = 60 * 1000;
+const TWO_MINUTES_MS = 2 * 60 * 1000;
 
 const ROUTES_DATA = {
     "Dhaka to Cox's Bazar": {
@@ -152,17 +152,32 @@ function freshRandomInt(min, max) {
     return crypto.randomInt(min, max + 1);
 }
 
-function getSeatCountsPerMinute(routeName, trainId, fareKeys) {
-    const minuteIndex = Math.floor(Date.now() / ONE_MINUTE_MS);
-    const seatsByClass = {};
+function deterministicHashInt(seedStr) {
+    const hash = crypto.createHash('sha256').update(seedStr).digest();
+    return hash.readUInt32BE(0);
+}
 
+function getSeatCountsEveryTwoMinutes(routeName, trainId, fareKeys) {
+    const currentStep = Math.floor(Date.now() / TWO_MINUTES_MS);
+    const zeroClassIndex = deterministicHashInt(`zero|${routeName}|${trainId}`) % fareKeys.length;
+
+    const seatsByClass = {};
     fareKeys.forEach((cls, idx) => {
-        const hash = crypto
-            .createHash('sha256')
-            .update(`${routeName}|${trainId}|${cls}|${minuteIndex}|${idx}`)
-            .digest();
-        const val = hash.readUInt32BE(0) % 7;
-        seatsByClass[cls] = val + 2; // 2 to 8 seats
+        if (idx === zeroClassIndex) {
+            seatsByClass[cls] = 0;
+            return;
+        }
+
+        let val = (deterministicHashInt(`base|${routeName}|${trainId}|${cls}`) % 7) + 2; // 2..8
+        for (let step = 1; step <= currentStep; step++) {
+            const dir = deterministicHashInt(`step|${routeName}|${trainId}|${cls}|${step}`) % 2 === 0 ? 1 : -1;
+            if (val + dir >= 1 && val + dir <= 8) {
+                val += dir;
+            } else {
+                val -= dir;
+            }
+        }
+        seatsByClass[cls] = Math.max(1, Math.min(8, val));
     });
 
     return seatsByClass;
@@ -180,7 +195,7 @@ function getCatalogPayload() {
                     ...train,
                     fromStation: routeObj.fromStation,
                     toStation: routeObj.toStation,
-                    seatsByClass: getSeatCountsPerMinute(routeName, train.id, fareKeys)
+                    seatsByClass: getSeatCountsEveryTwoMinutes(routeName, train.id, fareKeys)
                 };
             })
         };
@@ -188,14 +203,23 @@ function getCatalogPayload() {
     return catalog;
 }
 
-function formatIssueDateTime(dateObj) {
-    const pad = n => String(n).padStart(2, '0');
-    const dd = pad(dateObj.getDate());
-    const mm = pad(dateObj.getMonth() + 1);
-    const yyyy = dateObj.getFullYear();
-    const hh = pad(dateObj.getHours());
-    const min = pad(dateObj.getMinutes());
-    return `${dd}-${mm}-${yyyy} ${hh}:${min}`;
+function formatDhakaIssueDateTime(dateObj) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Dhaka',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+    }).formatToParts(dateObj);
+
+    const map = {};
+    for (const p of parts) {
+        if (p.type !== 'literal') map[p.type] = p.value;
+    }
+
+    return `${map.day}-${map.month}-${map.year} ${map.hour}:${map.minute}`;
 }
 
 app.get('/api/catalog', (req, res) => {
@@ -247,6 +271,7 @@ app.post('/api/issue-ticket', (req, res) => {
     for (let i = 0; i < parsedSeats; i++) {
         assignedSeats.push(`${chosenCoach}-${startSeatNum + i}`);
     }
+    const seatsFormatted = assignedSeats.join(', ');
 
     // Fresh random 10-digit Identification Number & PNR every time
     const identificationNumber = String(freshRandomInt(1000000000, 9999999999));
@@ -259,7 +284,7 @@ app.post('/api/issue-ticket', (req, res) => {
 
     const totalFare = unitFare * parsedSeats;
     const now = new Date();
-    const issueDateTime = formatIssueDateTime(now);
+    const issueDateTime = formatDhakaIssueDateTime(now);
     const journeyDateTime = `${journeyDate} ${train.departure}`;
 
     const cleanName = passengerName.trim();
@@ -275,7 +300,8 @@ app.post('/api/issue-ticket', (req, res) => {
         `Train: ${train.name}`,
         `Route: ${routeObj.fromStation} -> ${routeObj.toStation}`,
         `Journey: ${journeyDateTime}`,
-        `Class/Seats: ${seatClass} (${assignedSeats.join(', ')})`,
+        `Coach: ${seatClass}`,
+        `Seats: ${seatsFormatted}`,
         `Total Fare: BDT ${totalFare}`,
         `TrxID: ${cleanTrx} (${paymentMethod})`
     ].join(' | ');
@@ -289,7 +315,8 @@ app.post('/api/issue-ticket', (req, res) => {
             fromStation: routeObj.fromStation,
             toStation: routeObj.toStation,
             className: seatClass,
-            coachAndSeats: `${chosenCoach} / ${assignedSeats.join(', ')}`,
+            coachName: seatClass,
+            seatsList: seatsFormatted,
             noOfSeats: parsedSeats,
             noOfAdult: parsedSeats,
             noOfChild: 0,
@@ -313,7 +340,7 @@ io.on('connection', (socket) => {
 
     const syncInterval = setInterval(() => {
         socket.emit('catalog_update', getCatalogPayload());
-    }, 15000);
+    }, 10000);
 
     socket.on('disconnect', () => {
         clearInterval(syncInterval);
