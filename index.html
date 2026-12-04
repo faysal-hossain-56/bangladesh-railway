@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Railway Ticket Booking & E-Ticket Desk</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #0f172a; color: #e2e8f0; padding: 20px; }
+        .container { max-width: 1050px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, #14532d, #0f766e);
+            padding: 20px 24px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+        .header h1 { font-size: 1.5rem; color: #ffffff; margin-bottom: 6px; }
+        .header p { font-size: 0.92rem; color: #ccfbf1; }
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+        label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; }
+        select, input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 0.95rem;
+        }
+        .hint { font-size: 0.8rem; color: #fbbf24; margin-top: 6px; }
+        .error-text { color: #f87171; font-size: 0.88rem; margin-top: 8px; font-weight: 600; }
+        .train-list { display: grid; gap: 14px; margin-top: 12px; }
+        .train-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+        }
+        .train-title { font-size: 1.1rem; font-weight: 700; color: #38bdf8; }
+        .train-meta { font-size: 0.88rem; color: #cbd5e1; margin-top: 4px; }
+        .fare-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .badge {
+            background: #1e293b;
+            border: 1px solid #475569;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            color: #f1f5f9;
+        }
+        .badge strong { color: #4ade80; }
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            transition: 0.2s;
+        }
+        .btn-primary { background: #10b981; color: #06281e; }
+        .btn-primary:hover { background: #34d399; }
+        .btn-secondary { background: #334155; color: #f8fafc; }
+        .btn-print { background: #0284c7; color: #ffffff; }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.82);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+        .modal-backdrop.active { display: flex; }
+        .modal-box {
+            background: #1e293b;
+            border: 1px solid #475569;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 560px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 22px;
+        }
+        .pay-box {
+            background: #0f172a;
+            border: 1px dashed #38bdf8;
+            border-radius: 10px;
+            padding: 14px;
+            margin: 14px 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .verifying-box {
+            text-align: center;
+            padding: 28px 14px;
+        }
+        .spinner {
+            width: 44px;
+            height: 44px;
+            border: 4px solid #334155;
+            border-top-color: #10b981;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Official-style Printable Ticket */
+        .ticket-paper {
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 12px;
+            padding: 24px;
+            border: 2px solid #0f766e;
+        }
+        .ticket-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px dashed #94a3b8;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+        }
+        .ticket-org { font-size: 1.15rem; font-weight: 800; color: #0f766e; }
+        .ticket-status {
+            background: #dcfce7;
+            color: #166534;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .ticket-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            font-size: 0.9rem;
+            margin-bottom: 16px;
+        }
+        .ticket-cell span { display: block; font-size: 0.75rem; color: #64748b; text-transform: uppercase; }
+        .ticket-cell strong { color: #0f172a; font-size: 0.95rem; }
+        .ticket-foot {
+            border-top: 1px solid #cbd5e1;
+            padding-top: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.82rem;
+            color: #475569;
+        }
+
+        @media print {
+            body { background: #ffffff; padding: 0; }
+            .container, .modal-backdrop { position: static; background: none; padding: 0; }
+            .card, .header, .no-print { display: none !important; }
+            .modal-backdrop.print-target { display: block !important; }
+            .modal-box { max-width: 100%; max-height: none; border: none; padding: 0; background: #ffffff; }
+            .ticket-paper { border: 2px solid #000000; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🚆 Railway Seat Booking & E-Ticket Desk</h1>
+        <p>Available Routes: Dhaka to Cox's Bazar, Dhaka to Chittagong, Dhaka to Sylhet, Dhaka to Parbatipur (plus Cox's Bazar to Dhaka return list)</p>
+    </div>
+
+    <div class="card">
+        <div class="grid-3">
+            <div>
+                <label for="routeSelect">Select Route</label>
+                <select id="routeSelect"></select>
+            </div>
+            <div>
+                <label for="dateInput">Journey Date (10 days ahead up to 5 mins before departure)</label>
+                <input type="date" id="dateInput" />
+            </div>
+            <div>
+                <label>Seat Refresh Window</label>
+                <input type="text" id="refreshInfo" readonly value="Updates every 6 hours (2–8 seats)" />
+            </div>
+        </div>
+        <div id="dateError" class="error-text"></div>
+        <div class="hint">Seats shown per class stay fixed for 6 hours and refresh automatically every 6 hours.</div>
+    </div>
+
+    <div class="card">
+        <h2>Available Trains</h2>
+        <div id="trainList" class="train-list"></div>
+    </div>
+</div>
+
+<!-- Booking & Payment Modal -->
+<div id="bookingModal" class="modal-backdrop">
+    <div class="modal-box">
+        <div id="stepForm">
+            <h2 id="modalTrainTitle" style="color:#38bdf8; margin-bottom:4px;"></h2>
+            <p id="modalRouteInfo" style="font-size:0.88rem; color:#94a3b8; margin-bottom:14px;"></p>
+
+            <div class="grid-3" style="grid-template-columns: 1fr 1fr; margin-bottom:12px;">
+                <div>
+                    <label for="classSelect">Seat Class</label>
+                    <select id="classSelect"></select>
+                </div>
+                <div>
+                    <label for="seatCountSelect">Number of Seats</label>
+                    <select id="seatCountSelect"></select>
+                </div>
+            </div>
+
+            <div class="grid-3" style="grid-template-columns: 1fr 1fr; margin-bottom:12px;">
+                <div>
+                    <label for="passengerName">Passenger Full Name</label>
+                    <input type="text" id="passengerName" placeholder="Enter full name" />
+                </div>
+                <div>
+                    <label for="passengerPhone">Mobile Number</label>
+                    <input type="text" id="passengerPhone" placeholder="01XXXXXXXXX" />
+                </div>
+            </div>
+
+            <div class="grid-3" style="grid-template-columns: 1fr 1fr; margin-bottom:10px;">
+                <div>
+                    <label for="paymentMethod">Payment Method (Personal Account)</label>
+                    <select id="paymentMethod">
+                        <option value="bKash">bKash</option>
+                        <option value="Rocket">Rocket</option>
+                        <option value="Nagad">Nagad</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="transactionId">Transaction ID (TrxID)</label>
+                    <input type="text" id="transactionId" placeholder="e.g. 9X7K2L8M" />
+                </div>
+            </div>
+
+            <div class="pay-box">
+                <div><strong>Total Payable Amount:</strong> <span id="payableAmount" style="color:#4ade80; font-weight:700;">0 BDT</span></div>
+                <div style="margin-top:6px;">
+                    Send Money to your personal <strong id="methodLabel">bKash</strong> account:
+                    <strong style="color:#38bdf8;">01700-000000</strong> (update with your personal number before publishing), then enter the Transaction ID above.
+                </div>
+            </div>
+
+            <div id="formError" class="error-text"></div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+                <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn-primary" onclick="submitBooking()">Confirm & Verify Payment</button>
+            </div>
+        </div>
+
+        <div id="stepVerifying" class="verifying-box" style="display:none;">
+            <div class="spinner"></div>
+            <h3 style="color:#f8fafc; margin-bottom:6px;">Verifying Transaction & Generating Ticket...</h3>
+            <p id="verifyTimerText" style="color:#94a3b8; font-size:0.9rem;">Please wait 6 seconds while your ticket is prepared.</p>
+        </div>
+
+        <div id="stepTicket" style="display:none;">
+            <div id="ticketOutput" class="ticket-paper"></div>
+            <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+                <button type="button" class="btn-secondary" onclick="closeModal()">Close</button>
+                <button type="button" class="btn-print" onclick="printTicket()">🖨️ Print Ticket</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const socket = io();
+    let catalogData = {};
+    let activeTrain = null;
+
+    const routeSelect = document.getElementById('routeSelect');
+    const dateInput = document.getElementById('dateInput');
+    const dateError = document.getElementById('dateError');
+    const trainList = document.getElementById('trainList');
+    const bookingModal = document.getElementById('bookingModal');
+    const classSelect = document.getElementById('classSelect');
+    const seatCountSelect = document.getElementById('seatCountSelect');
+    const paymentMethod = document.getElementById('paymentMethod');
+    const methodLabel = document.getElementById('methodLabel');
+    const payableAmount = document.getElementById('payableAmount');
+    const formError = document.getElementById('formError');
+
+    function formatDateLocal(d) {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function initDateRange() {
+        const now = new Date();
+        const maxDate = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
+        dateInput.min = formatDateLocal(now);
+        dateInput.max = formatDateLocal(maxDate);
+        dateInput.value = formatDateLocal(now);
+    }
+
+    function validateJourneyWindow(departureStr) {
+        dateError.textContent = '';
+        if (!dateInput.value) {
+            dateError.textContent = 'Please select a journey date.';
+            return false;
+        }
+
+        const now = new Date();
+        const selected = new Date(`${dateInput.value}T00:00:00`);
+        const minAllowedDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const maxAllowedDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 10);
+
+        if (selected < minAllowedDay || selected > maxAllowedDay) {
+            dateError.textContent = 'Booking is only open from 10 days before journey up to 5 minutes before departure.';
+            return false;
+        }
+
+        if (departureStr && formatDateLocal(selected) === formatDateLocal(now)) {
+            const match = departureStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+            if (match) {
+                let hours = parseInt(match[1], 10);
+                const mins = parseInt(match[2], 10);
+                const period = match[3].toUpperCase();
+                if (period === 'PM' && hours !== 12) hours += 12;
+                if (period === 'AM' && hours === 12) hours = 0;
+
+                const depDateTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, mins, 0);
+                const cutoffTime = new Date(depDateTime.getTime() - 5 * 60 * 1000);
+
+                if (now >= cutoffTime) {
+                    dateError.textContent = `Booking closed for ${departureStr} (must be at least 5 minutes before departure).`;
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    function renderTrains() {
+        const selectedRoute = routeSelect.value;
+        const trains = catalogData[selectedRoute] || [];
+        trainList.innerHTML = '';
+
+        if (trains.length === 0) {
+            trainList.innerHTML = '<p style="color:#94a3b8;">No trains found for this route.</p>';
+            return;
+        }
+
+        trains.forEach(train => {
+            const badgesHtml = Object.entries(train.fares).map(([cls, fare]) => {
+                const avail = train.seatsByClass[cls] ?? 0;
+                return `<span class="badge">${cls}: ${fare} BDT — <strong>${avail} seats</strong></span>`;
+            }).join('');
+
+            const card = document.createElement('div');
+            card.className = 'train-card';
+            card.innerHTML = `
+                <div>
+                    <div class="train-title">${train.name}</div>
+                    <div class="train-meta">
+                        Departure: <strong>${train.departure}</strong> | Arrival: <strong>${train.arrival}</strong> | Off Day: <strong>${train.offDay}</strong>
+                    </div>
+                    <div class="fare-badges">${badgesHtml}</div>
+                </div>
+                <div>
+                    <button class="btn-primary" onclick='openBookingModal(${JSON.stringify(train)})'>Book Ticket</button>
+                </div>
+            `;
+            trainList.appendChild(card);
+        });
+    }
+
+    function updateSeatCountOptions() {
+        if (!activeTrain) return;
+        const cls = classSelect.value;
+        const maxSeats = Math.min(8, Math.max(1, activeTrain.seatsByClass[cls] || 2));
+        seatCountSelect.innerHTML = '';
+        for (let i = 1; i <= maxSeats; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `${i} Seat${i > 1 ? 's' : ''}`;
+            seatCountSelect.appendChild(opt);
+        }
+        updateTotalPayable();
+    }
+
+    function updateTotalPayable() {
+        if (!activeTrain) return;
+        const cls = classSelect.value;
+        const count = Number(seatCountSelect.value || 1);
+        const unitFare = activeTrain.fares[cls] || 0;
+        payableAmount.textContent = `${(unitFare * count).toLocaleString()} BDT`;
+    }
+
+    function openBookingModal(train) {
+        if (!validateJourneyWindow(train.departure)) return;
+
+        activeTrain = train;
+        formError.textContent = '';
+        document.getElementById('stepForm').style.display = 'block';
+        document.getElementById('stepVerifying').style.display = 'none';
+        document.getElementById('stepTicket').style.display = 'none';
+
+        document.getElementById('modalTrainTitle').textContent = train.name;
+        document.getElementById('modalRouteInfo').textContent = `${routeSelect.value} • Date: ${dateInput.value} • Dep: ${train.departure}`;
+
+        classSelect.innerHTML = '';
+        Object.entries(train.fares).forEach(([cls, fare]) => {
+            const opt = document.createElement('option');
+            opt.value = cls;
+            opt.textContent = `${cls} (${fare} BDT — ${train.seatsByClass[cls]} left)`;
+            classSelect.appendChild(opt);
+        });
+
+        updateSeatCountOptions();
+        bookingModal.classList.add('active');
+    }
+
+    function closeModal() {
+        bookingModal.classList.remove('active', 'print-target');
+        activeTrain = null;
+    }
+
+    async function submitBooking() {
+        formError.textContent = '';
+        const passengerName = document.getElementById('passengerName').value.trim();
+        const passengerPhone = document.getElementById('passengerPhone').value.trim();
+        const trxId = document.getElementById('transactionId').value.trim();
+        const method = paymentMethod.value;
+
+        if (!passengerName || !passengerPhone || !trxId) {
+            formError.textContent = 'Please enter Passenger Name, Mobile Number, and Transaction ID.';
+            return;
+        }
+
+        document.getElementById('stepForm').style.display = 'none';
+        document.getElementById('stepVerifying').style.display = 'block';
+
+        const delayMs = Math.floor(Math.random() * 3001) + 5000; // 5 to 8 seconds
+        const seconds = Math.round(delayMs / 1000);
+        document.getElementById('verifyTimerText').textContent = `Processing payment confirmation (${seconds}s)... Please do not close this window.`;
+
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+
+        const res = await fetch('/api/issue-ticket', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                route: routeSelect.value,
+                trainId: activeTrain.id,
+                journeyDate: dateInput.value,
+                seatClass: classSelect.value,
+                seatCount: Number(seatCountSelect.value),
+                passengerName,
+                passengerPhone,
+                paymentMethod: method,
+                transactionId: trxId
+            })
+        });
+
+        const data = await res.json();
+        document.getElementById('stepVerifying').style.display = 'none';
+
+        if (!data.ok) {
+            document.getElementById('stepForm').style.display = 'block';
+            formError.textContent = data.error || 'Could not issue ticket.';
+            return;
+        }
+
+        const t = data.ticket;
+        document.getElementById('ticketOutput').innerHTML = `
+            <div class="ticket-top">
+                <div>
+                    <div class="ticket-org">RAILWAY PASSENGER E-TICKET</div>
+                    <div style="font-size:0.8rem; color:#475569;">Ticket No: <strong>${t.ticketCode}</strong> | PNR: <strong>${t.pnrCode}</strong></div>
+                </div>
+                <span class="ticket-status">${t.status}</span>
+            </div>
+            <div class="ticket-grid">
+                <div class="ticket-cell"><span>Passenger Name</span><strong>${t.passengerName}</strong></div>
+                <div class="ticket-cell"><span>Mobile Number</span><strong>${t.passengerPhone}</strong></div>
+                <div class="ticket-cell"><span>Route</span><strong>${t.route}</strong></div>
+                <div class="ticket-cell"><span>Train</span><strong>${t.trainName}</strong></div>
+                <div class="ticket-cell"><span>Journey Date</span><strong>${t.journeyDate}</strong></div>
+                <div class="ticket-cell"><span>Departure / Arrival</span><strong>${t.departure} → ${t.arrival}</strong></div>
+                <div class="ticket-cell"><span>Class & Seats</span><strong>${t.seatClass} (${t.assignedSeats.join(', ')})</strong></div>
+                <div class="ticket-cell"><span>Total Fare</span><strong>${t.totalFare.toLocaleString()} BDT (${t.seatCount} × ${t.unitFare})</strong></div>
+                <div class="ticket-cell"><span>Payment Method</span><strong>${t.paymentMethod}</strong></div>
+                <div class="ticket-cell"><span>Transaction ID</span><strong>${t.transactionId}</strong></div>
+            </div>
+            <div class="ticket-foot">
+                <span>Issued: ${t.issuedAt}</span>
+                <span>Carry valid photo ID during journey</span>
+            </div>
+        `;
+
+        document.getElementById('stepTicket').style.display = 'block';
+    }
+
+    function printTicket() {
+        bookingModal.classList.add('print-target');
+        window.print();
+        bookingModal.classList.remove('print-target');
+    }
+
+    classSelect.addEventListener('change', updateSeatCountOptions);
+    seatCountSelect.addEventListener('change', updateTotalPayable);
+    paymentMethod.addEventListener('change', () => {
+        methodLabel.textContent = paymentMethod.value;
+    });
+    routeSelect.addEventListener('change', () => {
+        dateError.textContent = '';
+        renderTrains();
+    });
+    dateInput.addEventListener('change', () => validateJourneyWindow());
+
+    socket.on('catalog_update', (payload) => {
+        const previousRoute = routeSelect.value;
+        catalogData = payload;
+        const routeNames = Object.keys(catalogData);
+        routeSelect.innerHTML = routeNames.map(r => `<option value="${r}">${r}</option>`).join('');
+        if (previousRoute && routeNames.includes(previousRoute)) {
+            routeSelect.value = previousRoute;
+        }
+        renderTrains();
+    });
+
+    initDateRange();
+    fetch('/api/catalog')
+        .then(r => r.json())
+        .then(data => {
+            catalogData = data.catalog || {};
+            const routeNames = Object.keys(catalogData);
+            routeSelect.innerHTML = routeNames.map(r => `<option value="${r}">${r}</option>`).join('');
+            renderTrains();
+        });
+</script>
+</body>
+</html>
