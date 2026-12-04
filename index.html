@@ -602,6 +602,17 @@
             .replace(/"/g, '&quot;');
     }
 
+    function formatAuthError(err) {
+        const msg = err?.message || '';
+        if (/signups not allowed for otp/i.test(msg)) {
+            return 'OTP লিংক বন্ধ আছে। আপনার Gmail ও Password দিয়ে সরাসরি Login করুন, অথবা Supabase-এ Email Signups চালু করুন।';
+        }
+        if (/invalid login credentials/i.test(msg)) {
+            return 'Gmail বা Password ভুল। কনফার্মেশন মেইলের লিংকে ক্লিক করা থাকলে সঠিক Password দিয়ে Login করুন।';
+        }
+        return msg || 'অপারেশনটি সম্পন্ন করা যায়নি।';
+    }
+
     function updateAuthUI() {
         if (currentUser && currentUser.email) {
             const displayName = currentUser.user_metadata?.full_name || currentUser.email;
@@ -677,7 +688,7 @@
             });
             if (error) {
                 console.error('Supabase login error:', error);
-                errEl.textContent = error.message || 'লগইন করা যায়নি।';
+                errEl.textContent = formatAuthError(error);
                 return;
             }
             currentUser = data.user;
@@ -714,7 +725,7 @@
             });
             if (error) {
                 console.error('Magic link error:', error);
-                errEl.textContent = error.message || 'লিংক পাঠানো যায়নি।';
+                errEl.textContent = formatAuthError(error);
                 return;
             }
             okEl.textContent = `${gmail} ঠিকানায় লগইন লিংক পাঠানো হয়েছে। মেইলের লিংকে ক্লিক করুন।`;
@@ -756,7 +767,7 @@
             });
             if (error) {
                 console.error('Supabase signup error:', error);
-                errEl.textContent = error.message || 'রেজিস্ট্রেশন করা যায়নি।';
+                errEl.textContent = formatAuthError(error);
                 return;
             }
 
