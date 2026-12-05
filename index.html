@@ -259,7 +259,7 @@
     <div class="header">
         <div>
             <h1>🚆 Railway Ticket Booking & E-Ticket Desk</h1>
-            <p>Cox's Bazar, Sylhet & Khulna Intercity Routes</p>
+            <p>Chattogram, Cox's Bazar, Sylhet & Khulna Intercity Routes</p>
         </div>
         <div class="auth-bar" id="authBar">
             <span class="user-pill" id="authStatusText">Not logged in</span>
@@ -451,18 +451,18 @@
             fromStation: "Dhaka",
             toStation: "Cox's Bazar",
             trains: [
-                { id: "816", name: "Parjotak Express (816)", departure: "6:15 AM", arrival: "2:40 PM", offDay: "Wednesday", fares: { S_Chair: 754, Snigdha: 1443, AC_S: 1728 } },
-                { id: "722", name: "Mohanagar Express (722)", departure: "8:30 PM", arrival: "6:00 AM", offDay: "Sunday", fares: { S_Chair: 685, Snigdha: 1311, AC_B: 2408 } },
-                { id: "814", name: "Cox's Bazar Express (814)", departure: "11:00 PM", arrival: "7:20 AM", offDay: "Monday", fares: { S_Chair: 754, Snigdha: 1443, AC_B: 2644 } }
+                { id: "816-cxb", name: "Parjotak Express (816)", departure: "6:15 AM", arrival: "2:40 PM", offDay: "Wednesday", fares: { S_Chair: 754, Snigdha: 1443, AC_S: 1728 } },
+                { id: "722-cxb", name: "Mohanagar Express (722)", departure: "8:30 PM", arrival: "6:00 AM", offDay: "Sunday", fares: { S_Chair: 685, Snigdha: 1311, AC_B: 2408 } },
+                { id: "814-cxb", name: "Cox's Bazar Express (814)", departure: "11:00 PM", arrival: "7:20 AM", offDay: "Monday", fares: { S_Chair: 754, Snigdha: 1443, AC_B: 2644 } }
             ]
         },
         "Cox's Bazar to Dhaka": {
             fromStation: "Cox's Bazar",
             toStation: "Dhaka",
             trains: [
-                { id: "815", name: "Parjotak Express (815)", departure: "7:45 PM", arrival: "4:20 AM", offDay: "Wednesday", fares: { S_Chair: 754, Snigdha: 1443, AC_B: 2644 } },
-                { id: "721", name: "Mohanagar Express (721)", departure: "9:00 AM", arrival: "6:30 PM", offDay: "Sunday", fares: { S_Chair: 685, Snigdha: 1311, AC_S: 1570 } },
-                { id: "813", name: "Cox's Bazar Express (813)", departure: "12:30 PM", arrival: "9:00 PM", offDay: "Tuesday", fares: { S_Chair: 754, Snigdha: 1443, AC_S: 1728 } }
+                { id: "815-cxb", name: "Parjotak Express (815)", departure: "7:45 PM", arrival: "4:20 AM", offDay: "Wednesday", fares: { S_Chair: 754, Snigdha: 1443, AC_B: 2644 } },
+                { id: "721-cxb", name: "Mohanagar Express (721)", departure: "9:00 AM", arrival: "6:30 PM", offDay: "Sunday", fares: { S_Chair: 685, Snigdha: 1311, AC_S: 1570 } },
+                { id: "813-cxb", name: "Cox's Bazar Express (813)", departure: "12:30 PM", arrival: "9:00 PM", offDay: "Tuesday", fares: { S_Chair: 754, Snigdha: 1443, AC_S: 1728 } }
             ]
         },
         "Dhaka to Sylhet": {
@@ -499,6 +499,34 @@
             trains: [
                 { id: "763", name: "Chitra Express (763)", departure: "9:00 AM", arrival: "6:05 PM", offDay: "Sunday", fares: { S_Chair: 680, Snigdha: 1300, AC_S: 1559 } },
                 { id: "725", name: "Sundarban Express (725)", departure: "9:45 PM", arrival: "5:10 AM", offDay: "Tuesday", fares: { S_Chair: 625, Snigdha: 1196, AC_B: 2201 } }
+            ]
+        },
+        "Dhaka to Chattogram": {
+            fromStation: "Dhaka",
+            toStation: "Chattogram",
+            trains: [
+                { id: "816-ctg", name: "Parjotak Express (816)", departure: "6:15 AM", arrival: "11:20 AM", offDay: "Wednesday", fares: { S_Chair: 495, Snigdha: 943, AC_S: 1133 } },
+                { id: "788-ctg", name: "Sonar Bangla Express (788)", departure: "7:00 AM", arrival: "11:55 AM", offDay: "Thursday", fares: { S_Chair: 495, F_Seat: 754, Snigdha: 943, AC_S: 1133 } },
+                { id: "704-ctg", name: "Mohanagar Provati (704)", departure: "7:45 AM", arrival: "1:35 PM", offDay: "None", fares: { S_Chair: 450, F_Seat: 685, Snigdha: 857, AC_S: 1030 } },
+                { id: "802-ctg", name: "Chattala Express (802)", departure: "2:15 PM", arrival: "8:30 PM", offDay: "Friday", fares: { S_Chair: 450, Snigdha: 857, AC_S: 1030 } },
+                { id: "702-ctg", name: "Suborno Express (702)", departure: "4:30 PM", arrival: "9:25 PM", offDay: "Monday", fares: { S_Chair: 495, F_Seat: 754, Snigdha: 943, AC_S: 1133 } },
+                { id: "722-ctg", name: "Mohanagar Express (722)", departure: "8:30 PM", arrival: "2:40 AM", offDay: "Sunday", fares: { S_Chair: 450, Snigdha: 857, AC_B: 1591 } },
+                { id: "814-ctg", name: "Coxs Bazar Express (814)", departure: "11:00 PM", arrival: "4:00 AM", offDay: "Monday", fares: { S_Chair: 495, Snigdha: 943 } },
+                { id: "742-ctg", name: "Turna Express (742)", departure: "11:15 PM", arrival: "5:15 AM", offDay: "None", fares: { S_Chair: 450, Snigdha: 857, F_Berth: 1080, AC_B: 1591 } }
+            ]
+        },
+        "Chattogram to Dhaka": {
+            fromStation: "Chattogram",
+            toStation: "Dhaka",
+            trains: [
+                { id: "801-ctg", name: "Chattala Express (801)", departure: "6:00 AM", arrival: "12:40 PM", offDay: "Friday", fares: { S_Chair: 450, Snigdha: 857, AC_S: 1030 } },
+                { id: "701-ctg", name: "Suborno Express (701)", departure: "7:00 AM", arrival: "11:55 AM", offDay: "Monday", fares: { S_Chair: 495, F_Seat: 754, Snigdha: 943, AC_S: 1133 } },
+                { id: "721-ctg", name: "Mohanagar Express (721)", departure: "12:30 PM", arrival: "6:30 PM", offDay: "Sunday", fares: { S_Chair: 450, Snigdha: 857, AC_S: 1030 } },
+                { id: "703-ctg", name: "Mohanagar Godhuli (703)", departure: "3:00 PM", arrival: "8:45 PM", offDay: "None", fares: { S_Chair: 450, F_Seat: 685, Snigdha: 857, AC_S: 1030 } },
+                { id: "813-ctg", name: "Coxs Bazar Express (813)", departure: "4:00 PM", arrival: "9:00 PM", offDay: "Tuesday", fares: { S_Chair: 495, Snigdha: 943, AC_S: 1133 } },
+                { id: "787-ctg", name: "Sonar Bangla Express (787)", departure: "5:00 PM", arrival: "9:55 PM", offDay: "Wednesday", fares: { S_Chair: 495, F_Seat: 754, Snigdha: 943, AC_S: 1133 } },
+                { id: "815-ctg", name: "Parjotak Express (815)", departure: "11:15 PM", arrival: "4:20 AM", offDay: "Wednesday", fares: { S_Chair: 495, Snigdha: 943, AC_B: 1746 } },
+                { id: "741-ctg", name: "Turna Express (741)", departure: "11:30 PM", arrival: "5:10 AM", offDay: "None", fares: { S_Chair: 450, Snigdha: 857, F_Berth: 1080, AC_B: 1591 } }
             ]
         }
     };
@@ -861,9 +889,10 @@
         trainList.innerHTML = '';
 
         trains.forEach(train => {
+            const hasOffDay = train.offDay && train.offDay.toLowerCase() !== 'none';
             const isOffDayToday = Boolean(
+                hasOffDay &&
                 selectedWeekday &&
-                train.offDay &&
                 train.offDay.toLowerCase() === selectedWeekday.toLowerCase()
             );
 
@@ -975,8 +1004,9 @@
             return;
         }
 
+        const hasOffDay = train.offDay && train.offDay.toLowerCase() !== 'none';
         const selectedWeekday = getWeekdayNameFromDate(dateInput.value);
-        if (selectedWeekday && train.offDay && train.offDay.toLowerCase() === selectedWeekday.toLowerCase()) {
+        if (hasOffDay && selectedWeekday && train.offDay.toLowerCase() === selectedWeekday.toLowerCase()) {
             return;
         }
         if (!validateJourneyWindow(train.departure)) return;
