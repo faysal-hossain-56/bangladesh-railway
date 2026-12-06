@@ -170,124 +170,6 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* Seat Layout Styling */
-        .seat-section {
-            background: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 10px;
-            padding: 15px;
-            margin-top: 15px;
-        }
-        .seat-section-title {
-            font-size: 1rem;
-            color: #38bdf8;
-            font-weight: 600;
-            margin-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .seat-legend {
-            display: flex;
-            gap: 12px;
-            font-size: 0.78rem;
-            color: #94a3b8;
-            margin-bottom: 15px;
-            flex-wrap: wrap;
-        }
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .legend-color {
-            width: 14px;
-            height: 14px;
-            border-radius: 3px;
-        }
-        .bg-available { background: #475569; border: 1px solid #64748b; }
-        .bg-selected { background: #3b82f6; border: 1px solid #60a5fa; }
-        .bg-booked { background: #ea580c; border: 1px solid #f97316; }
-        
-        .seat-grid-container {
-            display: flex;
-            justify-content: center;
-            overflow-x: auto;
-            padding: 10px 0;
-        }
-        .seat-grid-inner {
-            background: #1e293b;
-            border: 2px solid #475569;
-            border-radius: 12px;
-            padding: 20px;
-            min-width: 280px;
-        }
-        .coach-indicator {
-            text-align: center;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #10b981;
-            margin-bottom: 12px;
-            border-bottom: 1px dashed #334155;
-            padding-bottom: 8px;
-        }
-        .seat-rows {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .seat-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 4px;
-        }
-        .seat-row-label {
-            font-size: 0.75rem;
-            color: #64748b;
-            width: 14px;
-            font-weight: bold;
-            text-align: center;
-        }
-        .seat-col-group {
-            display: flex;
-            gap: 3px;
-        }
-        .seat-aisle {
-            width: 24px;
-        }
-        .seat-item {
-            width: 24px;
-            height: 24px;
-            font-size: 0.65rem;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 4px;
-            user-select: none;
-            color: #ffffff;
-            transition: 0.2s;
-        }
-        .seat-item.available {
-            background: #475569;
-            border: 1px solid #64748b;
-        }
-        .seat-item.selected {
-            background: #3b82f6;
-            border: 1px solid #60a5fa;
-            animation: pulse 1s infinite alternate;
-        }
-        .seat-item.booked {
-            background: #ea580c;
-            border: 1px solid #f97316;
-            opacity: 0.7;
-        }
-        @keyframes pulse {
-            from { transform: scale(1); }
-            to { transform: scale(1.05); box-shadow: 0 0 5px rgba(59, 130, 246, 0.5); }
-        }
-
         .ticket-paper {
             background: #ffffff;
             color: #111827;
@@ -481,27 +363,6 @@
                 </div>
             </div>
 
-            <!-- Seat Map Layout Added Here -->
-            <div class="seat-section">
-                <div class="seat-section-title">
-                    <span>Select Seat (কোচ ম্যাপ)</span>
-                    <span id="selectedSeatsText" style="color: #60a5fa; font-size: 0.9rem;"></span>
-                </div>
-                <div class="seat-legend">
-                    <div class="legend-item"><div class="legend-color bg-available"></div><span>Available</span></div>
-                    <div class="legend-item"><div class="legend-color bg-selected"></div><span>Selected</span></div>
-                    <div class="legend-item"><div class="legend-color bg-booked"></div><span>Booked</span></div>
-                </div>
-                <div class="seat-grid-container">
-                    <div class="seat-grid-inner">
-                        <div class="coach-indicator" id="coachIndicatorText">Coach: JA</div>
-                        <div class="seat-rows" id="seatMapRows">
-                            <!-- Seat row buttons will be dynamically rendered here -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <div class="summary-box">
                 <strong>Total Amount:</strong> <span id="detailsTotalAmount" style="color:#4ade80; font-weight:700;">0 BDT</span>
             </div>
@@ -690,8 +551,6 @@
     let activeTrain = null;
     let pendingTrainAfterLogin = null;
     let currentUser = null;
-    let autoAssignedSeatsGlobal = []; // Stores the randomly allocated seats
-    let chosenCoachGlobal = 'JA'; // Assigned coach name
 
     const authStatusText = document.getElementById('authStatusText');
     const openAuthBtn = document.getElementById('openAuthBtn');
@@ -1107,7 +966,6 @@
             seatCountSelect.disabled = true;
             proceedPaymentBtn.disabled = true;
             detailsError.textContent = 'এই শ্রেণিতে কোনো সিট খালি নেই (0 seats)। অন্য শ্রেণি বেছে নিন।';
-            generateSeatLayout(0);
         } else {
             seatCountSelect.disabled = false;
             proceedPaymentBtn.disabled = false;
@@ -1119,144 +977,8 @@
                 opt.textContent = `${i} Seat${i > 1 ? 's' : ''}`;
                 seatCountSelect.appendChild(opt);
             }
-            generateSeatLayout(Number(seatCountSelect.value));
         }
         updateTotalDisplay();
-    }
-
-    // New Seat generation & placement logic based on selection and pattern rules
-    function generateSeatLayout(requiredCount) {
-        const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']; // 10 Rows
-        const numSeatsPerRow = 8; // A to H columns
-        const totalNumRows = rows.length;
-
-        const mapContainer = document.getElementById('seatMapRows');
-        mapContainer.innerHTML = '';
-
-        if (requiredCount <= 0) {
-            autoAssignedSeatsGlobal = [];
-            document.getElementById('selectedSeatsText').textContent = 'No seats allocated';
-            return;
-        }
-
-        const coaches = ['KA', 'KHA', 'GA', 'GHA', 'CHA'];
-        chosenCoachGlobal = coaches[randomIntInclusive(0, coaches.length - 1)];
-        document.getElementById('coachIndicatorText').textContent = `Coach: ${chosenCoachGlobal} (${classSelect.value})`;
-
-        // Choose a baseline random starting index
-        const randomStartRowIdx = randomIntInclusive(0, totalNumRows - 3);
-
-        const assignedLocal = [];
-        
-        // Window columns (Col indices: 0 is ডানে জানালার পাশ (Col A), 3, 4, 7 is বামে (Col H))
-        const windowCols = [0, 3, 4, 7]; 
-
-        // Allocate seat strings logically
-        if (requiredCount === 1) {
-            // One seat on the window
-            const randRow = rows[randomIntInclusive(0, totalNumRows - 1)];
-            const randColCode = ['A', 'D', 'E', 'H'][randomIntInclusive(0, 3)];
-            assignedLocal.push(`${randRow}-${randColCode}`);
-        } else if (requiredCount === 2) {
-            // Pair side-by-side
-            const row = rows[randomIntInclusive(0, totalNumRows - 1)];
-            const pairs = [['A', 'B'], ['C', 'D'], ['E', 'F'], ['G', 'H']];
-            const randPair = pairs[randomIntInclusive(0, 3)];
-            assignedLocal.push(`${row}-${randPair[0]}`, `${row}-${randPair[1]}`);
-        } else if (requiredCount === 3) {
-            // Couple side-by-side + another next row window
-            const r1 = rows[randomStartRowIdx];
-            const r2 = rows[randomStartRowIdx + 1];
-            assignedLocal.push(`${r1}-A`, `${r1}-B`, `${r2}-A`);
-        } else if (requiredCount === 4) {
-            // Four seat bundle (A-B pattern over 2 rows)
-            const r1 = rows[randomStartRowIdx];
-            const r2 = rows[randomStartRowIdx + 1];
-            assignedLocal.push(`${r1}-A`, `${r1}-B`, `${r2}-A`, `${r2}-B`);
-        } else if (requiredCount === 5) {
-            // Adjacent block of five
-            const r1 = rows[randomStartRowIdx];
-            const r2 = rows[randomStartRowIdx + 1];
-            assignedLocal.push(`${r1}-A`, `${r1}-B`, `${r2}-A`, `${r2}-B`, `${r1}-C`);
-        } else {
-            // If count exceeds 5, backfill randomly near to each other
-            for (let i = 0; i < requiredCount; i++) {
-                const calculatedRow = rows[randomStartRowIdx + Math.floor(i / 2)];
-                const calculatedCol = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'][i % 4];
-                assignedLocal.push(`${calculatedRow}-${calculatedCol}`);
-            }
-        }
-
-        autoAssignedSeatsGlobal = assignedLocal;
-        document.getElementById('selectedSeatsText').textContent = `Assigned: ${assignedLocal.join(', ')}`;
-
-        // Render virtual Grid mapping the photo/UI image layout provided
-        rows.forEach((rowLetter, idx) => {
-            const rowDiv = document.createElement('div');
-            rowDiv.className = 'seat-row';
-
-            // Left Label
-            const leftLabel = document.createElement('div');
-            leftLabel.className = 'seat-row-label';
-            leftLabel.textContent = rowLetter;
-            rowDiv.appendChild(leftLabel);
-
-            // Column groups: Left 2 cols, Aisle, Middle 2 cols, Aisle, Right 2 cols? Or standard (Left 4 & Right 4)
-            // Left Group
-            const leftColGroup = document.createElement('div');
-            leftColGroup.className = 'seat-col-group';
-            ['A', 'B', 'C', 'D'].forEach((colLetter) => {
-                const seatName = `${rowLetter}-${colLetter}`;
-                const seatBtn = document.createElement('div');
-                seatBtn.className = 'seat-item';
-                seatBtn.textContent = `${colLetter}`;
-
-                // Mark status dynamically
-                if (autoAssignedSeatsGlobal.includes(seatName)) {
-                    seatBtn.classList.add('selected');
-                } else if (simpleHash(seatName + activeTrain.id) % 3 === 0) {
-                    // Random occupancy
-                    seatBtn.classList.add('booked');
-                } else {
-                    seatBtn.classList.add('available');
-                }
-                leftColGroup.appendChild(seatBtn);
-            });
-            rowDiv.appendChild(leftColGroup);
-
-            // Walkway / Aisle
-            const aisle = document.createElement('div');
-            aisle.className = 'seat-aisle';
-            rowDiv.appendChild(aisle);
-
-            // Right Group
-            const rightColGroup = document.createElement('div');
-            rightColGroup.className = 'seat-col-group';
-            ['E', 'F', 'G', 'H'].forEach((colLetter) => {
-                const seatName = `${rowLetter}-${colLetter}`;
-                const seatBtn = document.createElement('div');
-                seatBtn.className = 'seat-item';
-                seatBtn.textContent = `${colLetter}`;
-
-                if (autoAssignedSeatsGlobal.includes(seatName)) {
-                    seatBtn.classList.add('selected');
-                } else if (simpleHash(seatName + activeTrain.id) % 3 === 0) {
-                    seatBtn.classList.add('booked');
-                } else {
-                    seatBtn.classList.add('available');
-                }
-                rightColGroup.appendChild(seatBtn);
-            });
-            rowDiv.appendChild(rightColGroup);
-
-            // Right Label
-            const rightLabel = document.createElement('div');
-            rightLabel.className = 'seat-row-label';
-            rightLabel.textContent = rowLetter;
-            rowDiv.appendChild(rightLabel);
-
-            mapContainer.appendChild(rowDiv);
-        });
     }
 
     function updateTotalDisplay() {
@@ -1464,9 +1186,14 @@
         const delayMs = randomIntInclusive(6000, 10000);
         await new Promise(resolve => setTimeout(resolve, delayMs));
 
-        // Use autoAssignedSeatsGlobal directly instead of randomly generated strings
-        const assignedSeatsPrep = autoAssignedSeatsGlobal.map(seat => `${chosenCoachGlobal}-${seat}`);
-        const seatsFormatted = assignedSeatsPrep.join(', ');
+        const coaches = ['KA', 'KHA', 'GA', 'GHA', 'CHA'];
+        const chosenCoach = coaches[randomIntInclusive(0, coaches.length - 1)];
+        const startSeatNum = randomIntInclusive(1, 35);
+        const assignedSeats = [];
+        for (let i = 0; i < parsedSeats; i++) {
+            assignedSeats.push(`${chosenCoach}-${startSeatNum + i}`);
+        }
+        const seatsFormatted = assignedSeats.join(', ');
 
         const identificationNumber = String(randomIntInclusive(1000000000, 9999999999));
         const pnrChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1541,7 +1268,7 @@
                 <tr><td class="label-col">From Station (প্রারম্ভিক স্টেশন)</td><td class="val-col">${escapeHtml(activeTrain.fromStation)}</td></tr>
                 <tr><td class="label-col">To Station (গন্তব্য স্টেশন)</td><td class="val-col">${escapeHtml(activeTrain.toStation)}</td></tr>
                 <tr><td class="label-col">Class Name (শ্রেণির নাম)</td><td class="val-col">${escapeHtml(seatClass)}</td></tr>
-                <tr><td class="label-col">Coach Name (কোচের নাম)</td><td class="val-col">${escapeHtml(chosenCoachGlobal)}</td></tr>
+                <tr><td class="label-col">Coach Name (কোচের নাম)</td><td class="val-col">${escapeHtml(seatClass)}</td></tr>
                 <tr><td class="label-col">Seats (আসন)</td><td class="val-col">${escapeHtml(seatsFormatted)}</td></tr>
                 <tr><td class="label-col">No. of Seats (আসন সংখ্যা)</td><td class="val-col">${parsedSeats}</td></tr>
                 <tr><td class="label-col">No. of Adult Passenger(s) (প্রাপ্তবয়স্ক যাত্রীর সংখ্যা)</td><td class="val-col">${parsedSeats}</td></tr>
@@ -1625,10 +1352,7 @@
     });
 
     classSelect.addEventListener('change', updateSeatCountOptions);
-    seatCountSelect.addEventListener('change', () => {
-        generateSeatLayout(Number(seatCountSelect.value));
-        updateTotalDisplay();
-    });
+    seatCountSelect.addEventListener('change', updateTotalDisplay);
     paymentMethod.addEventListener('change', updatePaymentInstructions);
     routeSelect.addEventListener('change', () => {
         dateError.textContent = '';
